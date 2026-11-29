@@ -1,0 +1,12 @@
+{
+  "name": "seasonal-cabin-in-the-woods",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CSC 3210 Final Project: Seasonal Cabin in the Woods",
+  "scripts": {
+    "start": "serve ."
+  },
+  "devDependencies": {
+    "serve": "^14.2.1"
+  }
+}
