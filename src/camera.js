@@ -16,5 +16,3 @@ export function perspectiveCamera(aspect) {
   camera.lookAt(new THREE.Vector3(0, 1.7, 0));
   return camera;
 }
-
-
