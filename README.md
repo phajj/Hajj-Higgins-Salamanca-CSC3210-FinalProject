@@ -7,10 +7,10 @@ Computer Graphics Final Project: ***Seasonal Cabin in the Woods***
 - Laura Salamanca (TODO add contributions)
 
 ## Overview
-*Seasonal Cabin in the Woods* is an interactive 3D environment centered on a log cabin in a forest setting, built around the passage of time (the lunar cycle, the length of the day, and the changing seasons). The landscape is procedurally generated terrain populated with randomly placed trees, with a nearby pond modeled using a `shallow fluid simulation`. Inside the cabin, a fireplace provides warmth and cozy vibes, with smoke rendered through a `volumetric fluid simulation`.
+*Seasonal Cabin in the Woods* is an interactive 3D environment centered on a log cabin in a forest setting, built around the passage of time (the lunar cycle, the length of the day, and the changing seasons). The landscape is procedurally generated terrain populated with randomly placed trees, with a nearby pond modeled using a `shallow fluid simulation`. Inside the cabin, a fireplace provides warmth and cozy vibes, with smoke rendered through a `volumetric fluid simulation`. For controls and gameplay details, see the [User Manual](docs/userManual.md).
 
 ### Time, Sun, and Moon
-Time flows on an in-game clock, where 1 real-world second is equivalent to 10 in-game minutes, running on a full calendar with real month lengths (ie 28-31 days depending on the month). The sun's path follows the time of year so days grow steadily longer toward the summer solstice and shorter toward the winter solstice, with matching changes in sunrise and sunset. The moon starts a new cycle on the first day of every month, so it's a full moon by the middle of the month and gets back toward a new moon by the last day, stretching or shortening its cycle to fit the length of each month. To fast travel through time, players can sleep in the cabin's bed and choose the exact date and time they want to wake up.
+Time flows on an in-game clock, where 1 real-world second is equivalent to 10 in-game minutes, running on a full calendar with real month lengths (i.e., 28-31 days depending on the month). The sun's path follows the time of year so days grow steadily longer toward the summer solstice and shorter toward the winter solstice, with matching changes in sunrise and sunset. The moon starts a new cycle on the first day of every month, so it's a full moon by the middle of the month and gets back toward a new moon by the last day, stretching or shortening its cycle to fit the length of each month. To fast travel through time, players can sleep in the cabin's bed and choose the exact date and time they want to wake up.
 
 ### Seasons
 The seasons advance with the calendar, and players can watch them change or skip ahead by sleeping in the bed. The scene stays the same while the weather, foliage, lighting, and pond change with the season.
@@ -23,7 +23,7 @@ To complete the seasonal vibes, each season is accompanied by its matching conce
 If time allows, the cabin will also get holiday and seasonal themes, such as a Christmas tree in winter, gifts that users can wrap and unwrap, placeable themed decorations, and cabin decor that changes with the season.
 
 ## How to Play
-TODO create and hyperlink user manual doc
+See the [User Manual](docs/userManual.md) for controls and gameplay instructions.
 
 ## Running the Project
 
@@ -37,5 +37,8 @@ TODO create and hyperlink user manual doc
    ```
 3. Open the printed local address (e.g. `http://localhost:3000`) in your browser.
 
-## LLM Prompts
-Please see [prompts.md](docs/prompts.md) for a list of all LLM prompts used during the development process of this project.
+## LLM Assistance
+
+We used Claude to help plan our project board and write the details for our GitHub issues. The project concept and the main design decisions were ours. Those include the time-based environment, the 1 second = 10 minutes time scale, sleeping in the bed to skip time, the limits on the pond's size and distance from the cabin and additional smaller details. We gave Claude our project proposal and these decisions. It helped us plan how to split the work into issues and it wrote implementation details and "done when" conditions for many issues, including the formulas for the sun's position and the moon's phases. We reviewed and revised everything it produced, and each issue it helped with specifies so in a note at the top.
+
+We also used AI coding assistants such as Claude Code and GitHub Copilot to accelerate our productivity. We documented the use of coding assistants with inline comments.
