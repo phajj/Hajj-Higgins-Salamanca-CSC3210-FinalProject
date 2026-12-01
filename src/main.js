@@ -5,6 +5,7 @@ import { Terrain } from "./terrain.js";
 import { populateForest } from "./forest.js";
 import { Sun } from "./sun.js";
 import { Moon } from "./moon.js";
+import { advanceTime } from "./calendar.js";
 import { createPlayerBody, moveArms, moveLegs, resetLimbs } from "./playerBody.js";
 
 const MOUSE_SENSITIVITY = 0.002;
@@ -220,6 +221,7 @@ const clock = new THREE.Clock();
 function animate() {
   // Seconds since the last frame, clamped so a long pause doesn't teleport the camera
   const delta = Math.min(clock.getDelta(), MAX_DELTA_TIME);
+  advanceTime(delta);
   sun.update(delta);
   moon.update();
   updateSky();
