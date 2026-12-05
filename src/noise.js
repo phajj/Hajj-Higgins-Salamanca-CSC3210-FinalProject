@@ -4,23 +4,29 @@
  * (moved out of terrain.js, originally copied from project 5)
  * @author Laura Salamanca
  *
- * The terrain and the temperature both sample `worldNoise`, so they share one permutation table (one seed)
- * for the whole page load.
+ * The terrain and the temperature both sample `worldNoise`, so they share one permutation table built from
+ * WORLD_SEED. The same seed always gives the same terrain and the same temperature for a given date.
  */
+
+export const WORLD_SEED = 3210; // Change this to generate a different world
+const RANDOM_RANGE = 2 ** 32; // Seeded random numbers wrap around at this value
 
 // Perlin noise creation
 export class Perlin {
   /**
-   * Creates a new, randomly shuffled permutation table, which acts as this noise instance's seed.
+   * Creates a permutation table shuffled from the seed, so the same seed always gives the same noise.
+   *
+   * @param {number} seed A whole number from 0 up to RANDOM_RANGE; each one gives a different shuffle.
    */
-  constructor() {
+  constructor(seed) {
+    const random = createSeededRandom(seed);
     const shuffled = [];
     for (let i = 0; i < 256; i++) {
       shuffled.push(i);
     }
     for (let i = 255; i > 0; i--) {
       // Fisher-Yates shuffle
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = Math.floor(random() * (i + 1));
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
     this.perm = new Uint8Array(512);
@@ -105,4 +111,22 @@ export class Perlin {
 }
 
 /** The one noise instance (and so the one seed) the whole world samples from. */
-export const worldNoise = new Perlin();
+export const worldNoise = new Perlin(WORLD_SEED);
+
+/**
+ * Create a random number generator that always gives the same sequence for the same seed.
+ * Each number is the previous one times a constant plus a constant, wrapped around RANDOM_RANGE
+ * (a linear congruential generator).
+ *
+ * @param {number} seed A whole number from 0 up to RANDOM_RANGE to start the sequence from.
+ * @returns {() => number} A function that returns the next number in the sequence, in [0, 1).
+ * 
+ * Assisted by Claude Code
+ */
+function createSeededRandom(seed) {
+  let state = seed;
+  return function nextRandom() {
+    state = (state * 1664525 + 1013904223) % RANDOM_RANGE;
+    return state / RANDOM_RANGE;
+  };
+}
