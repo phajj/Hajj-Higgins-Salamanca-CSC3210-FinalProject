@@ -6,6 +6,10 @@ import { populateForest } from "./forest.js";
 import { Sun } from "./sun.js";
 import { Moon } from "./moon.js";
 import { advanceTime } from "./calendar.js";
+import { Temperature } from "./temperature.js";
+import { TemperatureDisplay } from "./temperatureDisplay.js";
+import { CalendarDisplay } from "./calendarDisplay.js";
+import { createHud } from "./hud.js";
 import { createPlayerBody, moveArms, moveLegs, resetLimbs } from "./playerBody.js";
 
 const MOUSE_SENSITIVITY = 0.002;
@@ -212,6 +216,11 @@ function updateSky() {
 const playerBody = createPlayerBody();
 scene.add(playerBody);
 
+// Date and temperature displays in the top left corner (t switches °F and °C)
+const hud = createHud();
+const calendarDisplay = new CalendarDisplay(hud);
+const temperatureDisplay = new TemperatureDisplay(hud, new Temperature());
+
 // Measures the time between frames so movement and the sun run at the same speed at any frame rate
 const clock = new THREE.Clock();
 
@@ -225,6 +234,8 @@ function animate() {
   sun.update(delta);
   moon.update();
   updateSky();
+  calendarDisplay.update();
+  temperatureDisplay.update();
   updateMovement(delta);
   renderer.render(scene, camera);
 }
