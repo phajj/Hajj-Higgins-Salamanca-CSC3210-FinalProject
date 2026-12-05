@@ -1,6 +1,8 @@
 /**
  * In game clock that tells subscribers when a new hour, day, or month starts.
  * Time is kept in UTC
+ * 
+ * @author Jackson Higgins
  */
 
 const MILLISECONDS_PER_MINUTE = 60 * 1000;
