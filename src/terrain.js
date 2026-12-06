@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { worldNoise } from "./noise.js";
 
 /**
  * Terrain Generation
@@ -6,74 +7,6 @@ import * as THREE from "three";
  * (copied from project 5)
  * @author Laura Salamanca
  */
-
-// Perlin noise creation
-class Perlin {
-  // Creates a new permutation table for each Perlin noise instance
-  constructor() {
-    const p = Array.from({ length: 256 }, (_, i) => i);
-    for (let i = 255; i > 0; i--) {
-      // Fisher-Yates shuffle
-      const j = Math.floor(Math.random() * (i + 1));
-      [p[i], p[j]] = [p[j], p[i]];
-    }
-    this.perm = new Uint8Array(512);
-    for (let i = 0; i < 512; i++) this.perm[i] = p[i & 255];
-  }
-
-  // Fade function for smooth interpolation
-  fade(t) {
-    return t * t * t * (t * (t * 6 - 15) + 10);
-  }
-
-  // Gradient to calculate the dot product with the offset vector
-  grad(h, x, y) {
-    switch (h & 3) {
-      case 0:
-        return x + y;
-      case 1:
-        return -x + y;
-      case 2:
-        return x - y;
-      default:
-        return -x - y;
-    }
-  }
-
-  // Calculates Perlin noise at the given (x,y) coordinates
-  noise(x, y) {
-    const X = Math.floor(x) & 255,
-      Y = Math.floor(y) & 255;
-    x -= Math.floor(x);
-    y -= Math.floor(y);
-    const u = this.fade(x),
-      v = this.fade(y);
-    const P = this.perm;
-    const aa = P[P[X] + Y],
-      ab = P[P[X] + Y + 1];
-    const ba = P[P[X + 1] + Y],
-      bb = P[P[X + 1] + Y + 1];
-    const l1 = this.grad(aa, x, y) * (1 - u) + this.grad(ba, x - 1, y) * u;
-    const l2 =
-      this.grad(ab, x, y - 1) * (1 - u) + this.grad(bb, x - 1, y - 1) * u;
-    return l1 * (1 - v) + l2 * v;
-  }
-
-  // Fractal Brownian motion: layer octaves of noise
-  fbm(x, y, octaves = 5, lacunarity = 2.0, gain = 0.5) {
-    let amp = 1,
-      freq = 1,
-      sum = 0,
-      norm = 0;
-    for (let i = 0; i < octaves; i++) {
-      sum += amp * this.noise(x * freq, y * freq);
-      norm += amp;
-      amp *= gain;
-      freq *= lacunarity;
-    }
-    return sum / norm;
-  }
-}
 
 // Terrain Creation
 export class Terrain {
@@ -94,7 +27,7 @@ export class Terrain {
     this.step = size / segments;
     this.half = size / 2;
     this.amplitude = amplitude;
-    this.perlin = new Perlin();
+    this.perlin = worldNoise; // Shared with the temperature, so both use the same seed
 
     const n = segments + 1;
     this.heights = new Float32Array(n * n);
