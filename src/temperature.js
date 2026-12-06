@@ -5,12 +5,12 @@
  * @author Jackson Higgins
  */
 
-import { getCurrentDate } from "./calendar.js";
+import { getCurrentDate, getDayOfYear } from "./calendar.js";
+import { DAYS_PER_YEAR } from "./config.js";
 import { worldNoise } from "./noise.js";
 
 const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
 const MILLISECONDS_PER_DAY = 24 * MILLISECONDS_PER_HOUR;
-const DAYS_PER_YEAR = 365;
 const HOURS_PER_DAY = 24;
 
 const YEARLY_MEAN_FAHRENHEIT = 50;
@@ -102,19 +102,6 @@ export class Temperature {
     const normalizedNoise = Math.max(-1, Math.min(1, scaledNoise));
     return NOISE_AMPLITUDE_FAHRENHEIT * normalizedNoise;
   }
-}
-
-/**
- * Get the day of the year, counting midnight on January 1st as day 1.
- * Includes the fraction of the current day so the yearly curve doesn't jump at midnight.
- *
- * @param {Date} date The moment to read.
- * @returns {number} The UTC day of the year, from 1 up to (but not including) 367.
- */
-function getDayOfYear(date) {
-  const startOfYear = Date.UTC(date.getUTCFullYear(), 0, 1);
-  const millisecondsIntoYear = date.getTime() - startOfYear;
-  return millisecondsIntoYear / MILLISECONDS_PER_DAY + 1;
 }
 
 /**

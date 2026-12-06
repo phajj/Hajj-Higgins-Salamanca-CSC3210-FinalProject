@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { DAYS_PER_YEAR } from "./config.js";
 
 /**
  * The sun: a glowing sphere with a directional light, circling the terrain about the x axis.
@@ -18,6 +19,20 @@ const ROTATION_SPEED = THREE.MathUtils.degToRad(15) / 10; // 15 degrees every 10
 const SHADOW_EXTENT = 210; // Half the width the shadows cover, a bit more than half the 400-wide terrain
 const SHADOW_MAP_SIZE = 4096; // Shadow texture resolution (higher = sharper shadows over the big area)
 const START_ANGLE = THREE.MathUtils.degToRad(30); // Starts 30 degrees above the horizon, in front of the spawn
+const AXIAL_TILT_DEGREES = 23.44; // Earth's tilt, the farthest the sun gets from the equator
+const DAYS_AFTER_WINTER_SOLSTICE = 10; // Puts the lowest point on day 355 (December 21st), the December solstice
+
+/**
+ * The sun's declination: how far above (+) or below (-) the equator it is on a given day.
+ * δ = -23.44° × cos(360°/365 × (day + 10)). See docs/math.md.
+ * @param {number} dayOfYear: day of the year (January 1st is day 1), from getDayOfYear()
+ * @returns {number} declination in degrees, from -23.44 (December solstice) to +23.44 (June solstice)
+ * (assisted by Claude Code)
+ */
+export function sunDeclination(dayOfYear) {
+  const yearAngle = THREE.MathUtils.degToRad((360 / DAYS_PER_YEAR) * (dayOfYear + DAYS_AFTER_WINTER_SOLSTICE));
+  return -AXIAL_TILT_DEGREES * Math.cos(yearAngle);
+}
 
 export class Sun {
   constructor() {
