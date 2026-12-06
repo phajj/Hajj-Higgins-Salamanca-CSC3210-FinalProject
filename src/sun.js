@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { DAYS_PER_YEAR } from "./config.js";
+import { DAYS_PER_YEAR, LATITUDE_DEGREES } from "./config.js";
 
 /**
  * The sun: a glowing sphere with a directional light, circling the terrain about the x axis.
@@ -19,19 +19,49 @@ const ROTATION_SPEED = THREE.MathUtils.degToRad(15) / 10; // 15 degrees every 10
 const SHADOW_EXTENT = 210; // Half the width the shadows cover, a bit more than half the 400-wide terrain
 const SHADOW_MAP_SIZE = 4096; // Shadow texture resolution (higher = sharper shadows over the big area)
 const START_ANGLE = THREE.MathUtils.degToRad(30); // Starts 30 degrees above the horizon, in front of the spawn
-const AXIAL_TILT_DEGREES = 23.44; // Earth's tilt, the farthest the sun gets from the equator
-const DAYS_AFTER_WINTER_SOLSTICE = 10; // Puts the lowest point on day 355 (December 21st), the December solstice
+const AXIAL_TILT_DEGREES = 23.44; // Earth's tilt
+const DAYS_AFTER_WINTER_SOLSTICE = 10; // Jan 1st is ~10 days after the December solstice
+const DEGREES_PER_HOUR = 15; // 360° / 24 hours
+const SOLAR_NOON_HOUR = 12;
 
 /**
- * The sun's declination: how far above (+) or below (-) the equator it is on a given day.
+ * The sun's declination: its angle above (+) or below (-) the equator.
  * δ = -23.44° × cos(360°/365 × (day + 10)). See docs/math.md.
- * @param {number} dayOfYear: day of the year (January 1st is day 1), from getDayOfYear()
- * @returns {number} declination in degrees, from -23.44 (December solstice) to +23.44 (June solstice)
+ * @param {number} dayOfYear: day of the year (Jan 1st is 1), from getDayOfYear()
+ * @returns {number} declination in degrees, from -23.44 (Dec solstice) to +23.44 (Jun solstice)
  * (assisted by Claude Code)
  */
 export function sunDeclination(dayOfYear) {
   const yearAngle = THREE.MathUtils.degToRad((360 / DAYS_PER_YEAR) * (dayOfYear + DAYS_AFTER_WINTER_SOLSTICE));
   return -AXIAL_TILT_DEGREES * Math.cos(yearAngle);
+}
+
+/**
+ * How far the sun has moved since noon. 
+ * The sun moves 15 degrees across the sky every hour (See docs/math.md)
+ * @param {number} hourOfDay
+ * @returns {number}
+ */
+export function hourAngle(hourOfDay) {
+  return DEGREES_PER_HOUR * (hourOfDay - SOLAR_NOON_HOUR);
+}
+
+/**
+ * How high the sun is in the sky (See docs/math.md)
+ * @param {number} declinationDegrees: the sun's declination for the day, from sunDeclination()
+ * @param {number} hourAngleDegrees: the time of day as an angle, from hourAngle()
+ * @param {number} latitudeDegrees: how far north we are (defaults to Boston)
+ * @returns {number} the sun's height in degrees
+ * (assisted by Claude Code)
+ */
+export function sunAltitude(declinationDegrees, hourAngleDegrees, latitudeDegrees = LATITUDE_DEGREES) {
+  const latitude = THREE.MathUtils.degToRad(latitudeDegrees);
+  const declination = THREE.MathUtils.degToRad(declinationDegrees);
+  const hour = THREE.MathUtils.degToRad(hourAngleDegrees);
+  const sinAltitude =
+    Math.sin(latitude) * Math.sin(declination) + Math.cos(latitude) * Math.cos(declination) * Math.cos(hour);
+  // Clamp so rounding can't push asin out of range
+  return THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(sinAltitude, -1, 1)));
 }
 
 export class Sun {

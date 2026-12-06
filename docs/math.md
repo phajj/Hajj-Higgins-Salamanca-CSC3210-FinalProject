@@ -2,7 +2,7 @@
 
 This document explains the math used throughout the project, grouped by feature. All angles are in degrees unless noted; the code converts to radians right before calling `Math.cos` / `Math.sin`.
 
-*This document was written with the assistance of Claude Code.*
+*This document was written with the assistance of Claude Code. Claude Code updates it with every change that involves math, to keep it up to date with the code.*
 
 ## Contents
 
@@ -11,6 +11,8 @@ This document explains the math used throughout the project, grouped by feature.
 - [Sun](#sun)
   - [Latitude (φ)](#latitude-φ)
   - [Sun's declination (δ)](#suns-declination-δ)
+  - [Hour angle (H)](#hour-angle-h)
+  - [Sun's altitude (alt)](#suns-altitude-alt)
 - [Temperature](#temperature)
   - [Yearly curve](#yearly-curve)
   - [Daily curve](#daily-curve)
@@ -91,6 +93,61 @@ Implemented as `sunDeclination(dayOfYear)` in [`src/sun.js`](../src/sun.js).
 | Dec 21 | 355 | −23.44° | December solstice (real δ = −23.44°) |
 
 The formula is a simplification: it treats Earth's orbit as a perfect circle, so it can be off by about a degree near the equinoxes. That error is too small to see in the game, so the simple formula is good enough.
+
+### Hour angle (H)
+
+The **hour angle** is how far the sky has turned since solar noon. Earth spins $360^\circ$ in 24 hours, so the sun moves $15^\circ$ across the sky every hour.
+
+$$H = 15^\circ \times (h - 12)$$
+
+Implemented as `hourAngle(hourOfDay)` in [`src/sun.js`](../src/sun.js).
+
+- $h$ is the hour of the day, including the fraction of the hour (2:30 PM is $14.5$)
+- $h - 12$ makes noon the zero point: $H$ is negative in the morning, $0^\circ$ at noon and positive in the afternoon
+
+| Time | H |
+| --- | --- |
+| Midnight | $-180^\circ$ |
+| 6 AM | $-90^\circ$ |
+| Noon | $0^\circ$ |
+| 6 PM | $+90^\circ$ |
+
+The game uses **solar time**: noon is always the moment the sun is highest. The in-game clock's UTC hour is treated as solar time, and time zones and daylight saving time are ignored.
+
+### Sun's altitude (alt)
+
+The **altitude** is the sun's height above (+) or below (−) the horizon: $0^\circ$ is on the horizon and $90^\circ$ is straight overhead. It combines where we are (latitude φ), the season (declination δ) and the time of day (hour angle H):
+
+$$\sin(\text{alt}) = \sin\varphi \sin\delta + \cos\varphi \cos\delta \cos H$$
+
+$$\text{alt} = \arcsin\!\left(\sin\varphi \sin\delta + \cos\varphi \cos\delta \cos H\right)$$
+
+Implemented as `sunAltitude(declinationDegrees, hourAngleDegrees, latitudeDegrees)` in [`src/sun.js`](../src/sun.js). The latitude defaults to Boston's. The right-hand side is clamped to $[-1, 1]$ before $\arcsin$, so rounding error can never make it fail.
+
+#### Where each piece comes from
+
+| Piece | Meaning |
+| --- | --- |
+| $\sin\varphi \sin\delta$ | The part that doesn't change during the day. It is positive when the sun is on our side of the equator (summer), lifting the whole day's path, and negative in winter, lowering it. |
+| $\cos\varphi \cos\delta$ | How big the daily up-and-down swing is. |
+| $\cos H$ | The daily swing itself: $1$ at noon (highest), $-1$ at midnight (lowest). |
+
+#### Noon altitude
+
+At noon $H = 0^\circ$ and $\cos H = 1$, so the formula simplifies, using $\cos(a - b) = \cos a \cos b + \sin a \sin b$:
+
+$$\sin(\text{alt}_{\text{noon}}) = \cos(\varphi - \delta) \quad\Rightarrow\quad \text{alt}_{\text{noon}} = 90^\circ - \varphi + \delta$$
+
+#### Check at Boston (φ = 42.36°)
+
+| Date | δ | Noon altitude | Target |
+| --- | --- | --- | --- |
+| Jun 21 | +23.44° | 71.08° | about 71° |
+| Dec 21 | −23.44° | 24.20° | about 24° |
+| Mar 20 | −0.91° | 46.73° | |
+| Sep 22 | −0.50° | 47.14° | |
+
+A higher noon sun means shorter shadows, so shadows are short in summer and long in winter.
 
 ## Temperature
 
