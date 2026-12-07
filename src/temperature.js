@@ -5,12 +5,11 @@
  * @author Jackson Higgins
  */
 
-import { getCurrentDate, getDayOfYear } from "./calendar.js";
+import { getCurrentDate, getDayOfYear, getHourOfDay } from "./calendar.js";
 import { DAYS_PER_YEAR } from "./config.js";
 import { worldNoise } from "./noise.js";
 
 const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
-const MILLISECONDS_PER_DAY = 24 * MILLISECONDS_PER_HOUR;
 const HOURS_PER_DAY = 24;
 
 const YEARLY_MEAN_FAHRENHEIT = 50;
@@ -102,15 +101,4 @@ export class Temperature {
     const normalizedNoise = Math.max(-1, Math.min(1, scaledNoise));
     return NOISE_AMPLITUDE_FAHRENHEIT * normalizedNoise;
   }
-}
-
-/**
- * Get the hour of the day, including the fraction of the current hour.
- *
- * @param {Date} date The moment to read.
- * @returns {number} The UTC hour of the day, from 0 up to (but not including) 24.
- */
-function getHourOfDay(date) {
-  const millisecondsIntoDay = date.getTime() % MILLISECONDS_PER_DAY;
-  return millisecondsIntoDay / MILLISECONDS_PER_HOUR;
 }

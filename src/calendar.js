@@ -65,6 +65,16 @@ export function getDayOfYear(date) {
 }
 
 /**
+ * Get the hour of the day (UTC), including decimals
+ *
+ * @param {Date} date The moment to read
+ * @returns {number} The hour of the day, from 0 up to 24 (exclusive)
+ */
+export function getHourOfDay(date) {
+    return (date.getTime() % MILLISECONDS_PER_DAY) / MILLISECONDS_PER_HOUR;
+}
+
+/**
  * Advance the clock by one frame
  *
  * @param {number} delta Real seconds since the last frame.

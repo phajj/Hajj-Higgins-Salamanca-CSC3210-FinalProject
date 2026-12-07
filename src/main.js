@@ -191,7 +191,7 @@ scene.add(terrain.mesh);
 const forest = populateForest(terrain, camera.position);
 scene.add(forest.trees, forest.plants);
 
-// Add the sun, which circles the terrain
+// Add the sun, placed in the sky by the in game clock
 const sun = new Sun();
 scene.add(sun.pivot, sun.light.target);
 
@@ -207,8 +207,7 @@ const NIGHT_SKY = new THREE.Color(0x000000);
  * The fade happens while the sun is just around the horizon so sunrise and sunset are smooth.
  */
 function updateSky() {
-  const sunHeight = Math.sin(sun.pivot.rotation.x); // 1 overhead, 0 at the horizon, below 0 at night
-  const daylight = THREE.MathUtils.smoothstep(sunHeight, -0.05, 0.2);
+  const daylight = THREE.MathUtils.smoothstep(sun.height, -0.05, 0.2);
   scene.background.lerpColors(NIGHT_SKY, DAY_SKY, daylight);
 }
 
@@ -231,12 +230,13 @@ function animate() {
   // Seconds since the last frame, clamped so a long pause doesn't teleport the camera
   const delta = Math.min(clock.getDelta(), MAX_DELTA_TIME);
   advanceTime(delta);
-  sun.update(delta);
+  updateMovement(delta);
+  // After the player moves, so the sky is centered on where they are this frame
+  sun.update(camera.position);
   moon.update();
   updateSky();
   calendarDisplay.update();
   temperatureDisplay.update();
-  updateMovement(delta);
   renderer.render(scene, camera);
 }
 
