@@ -1,29 +1,113 @@
 import * as THREE from "three";
+import { DAYS_PER_YEAR, LATITUDE_DEGREES } from "./config.js";
+import { getCurrentDate, getDayOfYear, getHourOfDay } from "./calendar.js";
 
 /**
- * The sun: a glowing sphere with a directional light, circling the terrain about the x axis.
- * Both sit on a pivot at the terrain's center, so turning the pivot moves them together.
+ * The sun: a glowing sphere with a directional light, placed in the sky by the in game clock.
+ * Both sit on a pivot that follows the player, so turning the pivot moves them together.
  *
  * (copied from project 5)
  * @author Jackson Higgins
  */
 
-export const ORBIT_RADIUS = 150; // Distance from the terrain's center (kept inside the camera's far plane of 200)
-const SUN_SIZE = 8;
-const SUN_COLOR = 0xfff2a0; 
+export const ORBIT_RADIUS = 150; // Distance from the player (kept inside the camera's far plane of 200)
+const SUN_SIZE = 3; // About 2° wide in the sky from 150 away (the real sun is 0.5°, bigger so it's easy to spot)
+const SUN_COLOR = 0xfff2a0;
 const HORIZON_COLOR = new THREE.Color(0xff4a1a); // Red-orange, when the sun is at the horizon
 const OVERHEAD_COLOR = new THREE.Color(SUN_COLOR);
-const LIGHT_INTENSITY = 2;
-const ROTATION_SPEED = THREE.MathUtils.degToRad(15) / 10; // 15 degrees every 10 seconds, in radians per second
-const SHADOW_EXTENT = 210; // Half the width the shadows cover, a bit more than half the 400-wide terrain
+const LIGHT_INTENSITY = 2; // Full brightness, once the sun is high enough
+const WHITE_ALTITUDE = 20; // Degrees up where the sun is fully white (below Boston's lowest noon sun, 24°)
+const FULL_BRIGHTNESS_ALTITUDE = 40; // Degrees up where the light reaches full brightness
+const SHADOW_EXTENT = 210; // How far from the player shadows reach, a bit past the camera's view distance of 200
 const SHADOW_MAP_SIZE = 4096; // Shadow texture resolution (higher = sharper shadows over the big area)
-const START_ANGLE = THREE.MathUtils.degToRad(30); // Starts 30 degrees above the horizon, in front of the spawn
+const PIVOT_FORWARD = new THREE.Vector3(0, 0, -1); // Where the sun sits on its pivot
+const AXIAL_TILT_DEGREES = 23.44; // Earth's tilt
+const DAYS_AFTER_WINTER_SOLSTICE = 10; // Jan 1st is ~10 days after the December solstice
+const DEGREES_PER_HOUR = 15; // 360° / 24 hours
+const SOLAR_NOON_HOUR = 12;
+
+/**
+ * The sun's declination: its angle above (+) or below (-) the equator.
+ * δ = -23.44° × cos(360°/365 × (day + 10)). See docs/math.md.
+ * @param {number} dayOfYear: day of the year (Jan 1st is 1), from getDayOfYear()
+ * @returns {number} declination in degrees, from -23.44 (Dec solstice) to +23.44 (Jun solstice)
+ * (assisted by Claude Code)
+ */
+export function sunDeclination(dayOfYear) {
+  const yearAngle = THREE.MathUtils.degToRad((360 / DAYS_PER_YEAR) * (dayOfYear + DAYS_AFTER_WINTER_SOLSTICE));
+  return -AXIAL_TILT_DEGREES * Math.cos(yearAngle);
+}
+
+/**
+ * How far the sun has moved since noon. 
+ * The sun moves 15 degrees across the sky every hour (See docs/math.md)
+ * @param {number} hourOfDay
+ * @returns {number}
+ */
+export function hourAngle(hourOfDay) {
+  return DEGREES_PER_HOUR * (hourOfDay - SOLAR_NOON_HOUR);
+}
+
+/**
+ * How high the sun is in the sky (See docs/math.md)
+ * @param {number} declinationDegrees: the sun's declination for the day, from sunDeclination()
+ * @param {number} hourAngleDegrees: the time of day as an angle, from hourAngle()
+ * @param {number} latitudeDegrees: how far north we are (defaults to Boston)
+ * @returns {number} the sun's height in degrees
+ * (assisted by Claude Code)
+ */
+export function sunAltitude(declinationDegrees, hourAngleDegrees, latitudeDegrees = LATITUDE_DEGREES) {
+  const latitude = THREE.MathUtils.degToRad(latitudeDegrees);
+  const declination = THREE.MathUtils.degToRad(declinationDegrees);
+  const hour = THREE.MathUtils.degToRad(hourAngleDegrees);
+  const sinAltitude =
+    Math.sin(latitude) * Math.sin(declination) + Math.cos(latitude) * Math.cos(declination) * Math.cos(hour);
+  // Clamp so rounding can't push asin out of range
+  return THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(sinAltitude, -1, 1)));
+}
+
+/**
+ * The hours of sunrise and sunset, from cos H₀ = -tan φ tan δ (see docs/math.md)
+ * @param {number} declinationDegrees: the sun's declination for the day, from sunDeclination()
+ * @param {number} latitudeDegrees: how far north we are (see config.js for LATITUDE_DEGREES)
+ * @returns {{ sunrise: number, sunset: number }} 
+ * (assisted by Claude Code)
+ */
+export function sunriseSunset(declinationDegrees, latitudeDegrees = LATITUDE_DEGREES) {
+  const latitude = THREE.MathUtils.degToRad(latitudeDegrees);
+  const declination = THREE.MathUtils.degToRad(declinationDegrees);
+  // Clamped for places where the sun never sets (or never rises) that day
+  const cosSunriseAngle = THREE.MathUtils.clamp(-Math.tan(latitude) * Math.tan(declination), -1, 1);
+  const sunriseAngle = THREE.MathUtils.radToDeg(Math.acos(cosSunriseAngle));
+  return {
+    sunrise: SOLAR_NOON_HOUR - sunriseAngle / DEGREES_PER_HOUR,
+    sunset: SOLAR_NOON_HOUR + sunriseAngle / DEGREES_PER_HOUR,
+  };
+}
+
+/**
+ * Which way the sun is from the terrain's center, as a unit vector.
+ * The world's axes are x = east, y = up, z = south (see docs/math.md)
+ * @param {number} declinationDegrees: the sun's declination for the day, from sunDeclination()
+ * @param {number} hourAngleDegrees: the time of day as an angle, from hourAngle()
+ * @param {number} latitudeDegrees: how far north we are (see config.js for LATITUDE_DEGREES)
+ * @returns {THREE.Vector3} direction to the sun
+ * (assisted by Claude Code)
+ */
+export function sunDirection(declinationDegrees, hourAngleDegrees, latitudeDegrees = LATITUDE_DEGREES) {
+  const latitude = THREE.MathUtils.degToRad(latitudeDegrees);
+  const declination = THREE.MathUtils.degToRad(declinationDegrees);
+  const hour = THREE.MathUtils.degToRad(hourAngleDegrees);
+  const east = -Math.cos(declination) * Math.sin(hour);
+  const north =
+    Math.cos(latitude) * Math.sin(declination) - Math.sin(latitude) * Math.cos(declination) * Math.cos(hour);
+  const up = Math.sin(latitude) * Math.sin(declination) + Math.cos(latitude) * Math.cos(declination) * Math.cos(hour);
+  return new THREE.Vector3(east, up, -north);
+}
 
 export class Sun {
   constructor() {
-    // Turning the pivot about x swings the sun through the y-z plane: up from the -z horizon, overhead, down to +z
     this.pivot = new THREE.Group();
-    this.pivot.rotation.x = START_ANGLE;
 
     // Basic material so the sun is always fully bright, whatever the lighting
     this.mesh = new THREE.Mesh(
@@ -33,39 +117,56 @@ export class Sun {
     this.mesh.position.set(0, 0, -ORBIT_RADIUS);
     this.pivot.add(this.mesh);
 
-    // Shines from the sun's position toward its target, which stays at the terrain's center
+    // Shines from the sun's position toward its target, which follows the player
     this.light = new THREE.DirectionalLight(SUN_COLOR, LIGHT_INTENSITY);
     this.light.position.copy(this.mesh.position);
     this.pivot.add(this.light);
 
     castTerrainShadows(this.light);
-    this._updateColor();
+    this.update();
   }
 
   /**
-   * Turns the sun around the terrain by however much time has passed, so its speed doesn't depend on frame rate.
-   * @param {number} delta: seconds since the last frame
+   * Moves the sun based on the in-game clock's current date and time.
+   * (assisted by Claude Code)
+   * @param {THREE.Vector3} playerPosition: where the player is
    */
-  update(delta) {
-    this.pivot.rotation.x += ROTATION_SPEED * delta;
+  update(playerPosition = this.pivot.position) {
+    this.pivot.position.copy(playerPosition);
+    this.light.target.position.copy(playerPosition);
+
+    const date = getCurrentDate();
+    const declination = sunDeclination(getDayOfYear(date));
+    const hour = hourAngle(getHourOfDay(date));
+
+    this.altitude = sunAltitude(declination, hour);
+    this.direction = sunDirection(declination, hour);
+    ({ sunrise: this.sunrise, sunset: this.sunset } = sunriseSunset(declination));
+
+    this.pivot.quaternion.setFromUnitVectors(PIVOT_FORWARD, this.direction);
     this._updateColor();
   }
 
   /**
-   * Blends the sun and its light from red-orange at the horizon to warm white overhead.
+   * Blends the sun from red-orange at the horizon to warm white
+   * Brightens its light as it rises (see docs/math.md)
+   * (assisted by Claude Code)
    */
   _updateColor() {
-    const height = THREE.MathUtils.clamp(Math.sin(this.pivot.rotation.x), 0, 1);
-    this.light.color.lerpColors(HORIZON_COLOR, OVERHEAD_COLOR, height);
+    const whiteness = THREE.MathUtils.smoothstep(this.altitude, 0, WHITE_ALTITUDE);
+    this.light.color.lerpColors(HORIZON_COLOR, OVERHEAD_COLOR, whiteness);
     this.mesh.material.color.copy(this.light.color);
-    // Below the horizon the light would shine up through the ground, so turn it off
-    this.light.intensity = height > 0 ? LIGHT_INTENSITY : 0;
+
+    const brightness = THREE.MathUtils.smoothstep(this.altitude, 0, FULL_BRIGHTNESS_ALTITUDE);
+    this.light.intensity = LIGHT_INTENSITY * brightness;
+    // Below the horizon the sun's light is off and the moon's light turns on
+    this.light.castShadow = this.altitude > 0;
   }
 }
 
 /**
- * Makes a light that circles on the pivot cast shadows over the whole terrain.
- * Its shadow camera is a box looking from the light toward the terrain's center.
+ * Makes a light that circles on the pivot cast shadows over everything the player can see.
+ * Its shadow camera is a box looking from the light toward the player.
  * @param {THREE.DirectionalLight} light
  */
 export function castTerrainShadows(light) {

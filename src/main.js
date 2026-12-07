@@ -5,6 +5,7 @@ import { Terrain } from "./terrain.js";
 import { populateForest } from "./forest.js";
 import { Sun } from "./sun.js";
 import { Moon } from "./moon.js";
+import { Sky } from "./sky.js";
 import { advanceTime } from "./calendar.js";
 import { Temperature } from "./temperature.js";
 import { TemperatureDisplay } from "./temperatureDisplay.js";
@@ -191,26 +192,16 @@ scene.add(terrain.mesh);
 const forest = populateForest(terrain, camera.position);
 scene.add(forest.trees, forest.plants);
 
-// Add the sun, which circles the terrain
+// Add the sun, placed in the sky by the in game clock
 const sun = new Sun();
 scene.add(sun.pivot, sun.light.target);
 
 const moon = new Moon(sun);
 scene.add(moon.light.target);
 
-// Sky color follows the sun: blue while it's up, black while the moon is up (by Claude Code)
-const DAY_SKY = new THREE.Color(0x5fa8d3); 
-const NIGHT_SKY = new THREE.Color(0x000000);
-
-/**
- * Blends the background from black to blue as the sun rises, and back as it sets.
- * The fade happens while the sun is just around the horizon so sunrise and sunset are smooth.
- */
-function updateSky() {
-  const sunHeight = Math.sin(sun.pivot.rotation.x); // 1 overhead, 0 at the horizon, below 0 at night
-  const daylight = THREE.MathUtils.smoothstep(sunHeight, -0.05, 0.2);
-  scene.background.lerpColors(NIGHT_SKY, DAY_SKY, daylight);
-}
+// Sky dome follows the sun: blue by day, a sunrise/sunset glow near the sun, black at night
+const sky = new Sky();
+scene.add(sky.mesh);
 
 // Invisible player body that only casts a shadow (positioned each frame in updateMovement)
 const playerBody = createPlayerBody();
@@ -231,12 +222,13 @@ function animate() {
   // Seconds since the last frame, clamped so a long pause doesn't teleport the camera
   const delta = Math.min(clock.getDelta(), MAX_DELTA_TIME);
   advanceTime(delta);
-  sun.update(delta);
+  updateMovement(delta);
+  // After the player moves, so the sky is centered on where they are this frame
+  sun.update(camera.position);
   moon.update();
-  updateSky();
+  sky.update(sun, camera.position);
   calendarDisplay.update();
   temperatureDisplay.update();
-  updateMovement(delta);
   renderer.render(scene, camera);
 }
 

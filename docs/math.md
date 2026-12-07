@@ -1,0 +1,103 @@
+# Project Math
+
+The math used in the project. Angles are in degrees.
+
+*This document was written with the assistance of Claude Code. Claude Code updates it with every change that involves math, to keep it up to date with the code.*
+
+- [Calendar](#calendar)
+- [Sun](#sun)
+- [Temperature](#temperature)
+
+## Calendar
+
+**Day of the year (N)**: [`src/calendar.js`](../src/calendar.js)
+
+```
+N = days in earlier months + day of the month + fraction of today
+```
+
+- January 1st is day 1. Noon on March 20th is 31 + 28 + 20 + 0.5 = 79.5.
+- Every year is 365 days. There are no leap years.
+
+## Sun
+
+All in [`src/sun.js`](../src/sun.js).
+
+**1. Latitude (φ)**: where we are on Earth. Boston is 42.36. Set in [`src/config.js`](../src/config.js).
+
+**2. Declination (δ)**: the season. +23.44 in June, −23.44 in December.
+
+```
+δ = -23.44 × cos(360/365 × (N + 10))
+```
+
+**3. Hour angle (H)**: the time of day. The sun moves 15° per hour.
+
+```
+H = 15 × (hour - 12)
+```
+
+**4. Altitude**: how high the sun is. 0 is the horizon, 90 is straight up, below 0 is night.
+
+```
+sin(altitude) = sin φ × sin δ + cos φ × cos δ × cos H
+```
+
+**5. Sunrise and sunset**: when the altitude is 0.
+
+```
+cos H₀  = -tan φ × tan δ
+sunrise = 12 - H₀ / 15
+sunset  = 12 + H₀ / 15
+```
+
+| At Boston | Noon altitude | Daylight |
+| --- | --- | --- |
+| June 21 | 71° | 15.1 hours |
+| March 20 / September 22 | 47° | 12 hours |
+| December 21 | 24° | 8.9 hours |
+
+**6. Position**: where to draw the sun.
+
+```
+east  = -cos δ × sin H
+north =  cos φ × sin δ - sin φ × cos δ × cos H
+up    =  sin(altitude)
+
+sun position = player position + 150 × (east, up, -north)
+```
+
+- The sun is always 150 units from the player.
+- The moon is always on the opposite side.
+
+**7. Light**: depends on the altitude.
+
+- Color: orange at the horizon, white by 20° up.
+- Brightness: 0 at the horizon, full (2) by 40° up.
+- Shadows: from the sun in the day, from the moon at night.
+
+## Temperature
+
+All in [`src/temperature.js`](../src/temperature.js). In °F.
+
+```
+temperature = seasons + day and night + weather   (kept between 0 and 99)
+```
+
+**Seasons**: 8°F on January 20th, 92°F on July 21st.
+
+```
+seasons = 50 - 42 × cos(360 × (N - 20) / 365)
+```
+
+**Day and night**: 4°F warmer at 3 PM, 4°F colder at 3 AM.
+
+```
+day and night = 4 × cos(360 × (hour - 15) / 24)
+```
+
+**Weather**: random warm spells and cold snaps, up to 4°F, lasting a few days. Made with Perlin noise from [`src/noise.js`](../src/noise.js).
+
+```
+weather = 4 × noise(hours / 72)
+```

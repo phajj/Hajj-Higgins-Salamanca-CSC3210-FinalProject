@@ -19,6 +19,7 @@ export class Moon {
    * @param {Sun} sun: the sun whose pivot the moon rides on
    */
   constructor(sun) {
+    this.sun = sun;
     this.pivot = sun.pivot;
 
     // Same sphere as the sun, on the opposite side of the pivot (the sun is at -z)
@@ -26,7 +27,7 @@ export class Moon {
     this.mesh.position.set(0, 0, ORBIT_RADIUS);
     this.pivot.add(this.mesh);
 
-    // Shines from the moon's position toward its target, which stays at the terrain's center
+    // Shines from the moon's position toward its target, which follows the player
     this.light = new THREE.DirectionalLight(LIGHT_COLOR, LIGHT_INTENSITY);
     this.light.position.copy(this.mesh.position);
     this.pivot.add(this.light);
@@ -36,12 +37,16 @@ export class Moon {
   }
 
   /**
-   * Turns the moonlight off while the moon is below the horizon. The sun already turns the shared pivot.
+   * Turns the moonlight and its shadows on only while the sun is down. The sun already turns the shared pivot.
    * Call once per frame after the sun's update.
    */
   update() {
+    this.light.target.position.copy(this.pivot.position);
+
     // The moon is opposite the sun
-    const height = -Math.sin(this.pivot.rotation.x);
-    this.light.intensity = height > 0 ? LIGHT_INTENSITY : 0;
+    // Only one casts a shadow at any given time
+    const isUp = this.sun.altitude <= 0;
+    this.light.intensity = isUp ? LIGHT_INTENSITY : 0;
+    this.light.castShadow = isUp;
   }
 }
