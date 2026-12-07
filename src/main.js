@@ -18,6 +18,7 @@ import {
   resetLimbs,
 } from "./playerBody.js";
 import { CAMPSITE } from "./config.js";
+import { createCampfire } from "./campfire.js";
 
 const MOUSE_SENSITIVITY = 0.002;
 const CAMERA_MOVE_SPEED = 5; // Units per second
@@ -206,6 +207,10 @@ scene.add(terrain.mesh);
 // Add trees and plants
 const forest = populateForest(terrain, camera.position);
 scene.add(forest.trees, forest.plants);
+
+// Add campfire
+const campfire = createCampfire(terrain);
+scene.add(campfire);
 
 // Add the sun, placed in the sky by the in game clock
 const sun = new Sun();
