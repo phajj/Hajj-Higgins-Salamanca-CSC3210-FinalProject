@@ -49,7 +49,9 @@ export function populateForest(terrain, spawn) {
 
   // Puts the object at a free random spot on the ground with a random turn and size
   function place(parent, object, isTree, radius) {
-    const { x, z } = findFreeSpot(terrain, spawn, taken, radius);
+    const spot = findFreeSpot(terrain, spawn, taken, radius);
+    if (!spot) return;
+    const { x, z } = spot;
     taken.push({ x, z, radius });
     object.position.set(x, terrain.heightAt(x, z) - SINK_DEPTH, z);
     object.rotation.y = Math.random() * Math.PI * 2;
@@ -74,8 +76,23 @@ function findFreeSpot(terrain, spawn, taken, radius) {
   for (let attempt = 0; attempt < MAX_PLACEMENT_TRIES; attempt++) {
     x = (Math.random() * 2 - 1) * range;
     z = (Math.random() * 2 - 1) * range;
-    if (Math.hypot(x - spawn.x, z - spawn.z) < SPAWN_CLEARANCE + radius) continue;
-    if (taken.every((spot) => Math.hypot(x - spot.x, z - spot.z) >= spot.radius + radius)) break;
+    if (Math.hypot(x - spawn.x, z - spawn.z) < SPAWN_CLEARANCE + radius)
+      continue;
+
+    // Keep trees and plants outside the campsite
+    if (terrain.clearing) {
+      const clearing = terrain.clearing;
+
+      const distance = Math.hypot(x - clearing.x, z - clearing.z);
+
+      if (distance < clearing.outer + radius) continue;
+    }
+    if (
+      taken.every(
+        (spot) => Math.hypot(x - spot.x, z - spot.z) >= spot.radius + radius,
+      )
+    )
+      break;
   }
   return { x, z };
 }
