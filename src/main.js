@@ -11,10 +11,16 @@ import { Temperature } from "./temperature.js";
 import { TemperatureDisplay } from "./temperatureDisplay.js";
 import { CalendarDisplay } from "./calendarDisplay.js";
 import { createHud } from "./hud.js";
-import { createPlayerBody, moveArms, moveLegs, resetLimbs } from "./playerBody.js";
+import {
+  createPlayerBody,
+  moveArms,
+  moveLegs,
+  resetLimbs,
+} from "./playerBody.js";
+import { CAMPSITE } from "./config.js";
 
 const MOUSE_SENSITIVITY = 0.002;
-const CAMERA_MOVE_SPEED = 5; // Units per second 
+const CAMERA_MOVE_SPEED = 5; // Units per second
 const MAX_DELTA_TIME = 0.1;
 const TREE_COLLISION_RADIUS = 0.7; // How close the camera can get to a tree's center (trunk + body width)
 const FLASHLIGHT_TILT_UP = THREE.MathUtils.degToRad(30); // How far above the view direction the beam aims
@@ -131,7 +137,9 @@ function updateMovement(deltaTime) {
     // (assisted by Claude Code)
     movement.normalize().multiplyScalar(CAMERA_MOVE_SPEED * deltaTime);
     // Only take the step if it doesn't walk into a tree
-    if (!hitsTree(camera.position.x + movement.x, camera.position.z + movement.z))
+    if (
+      !hitsTree(camera.position.x + movement.x, camera.position.z + movement.z)
+    )
       camera.position.add(movement);
     updateBobbing(deltaTime);
     // Swing the shadow body's limbs while walking
@@ -152,7 +160,9 @@ function updateMovement(deltaTime) {
 // True if (x, z) is within TREE_COLLISION_RADIUS of any tree
 function hitsTree(x, z) {
   return forest.trees.children.some(
-    (tree) => Math.hypot(x - tree.position.x, z - tree.position.z) < TREE_COLLISION_RADIUS
+    (tree) =>
+      Math.hypot(x - tree.position.x, z - tree.position.z) <
+      TREE_COLLISION_RADIUS,
   );
 }
 
@@ -172,7 +182,7 @@ function groundHeight() {
  * @param {number} deltaTime Seconds since the last frame
  */
 function updateBobbing(deltaTime) {
-  const bobbingSpeed = 6; 
+  const bobbingSpeed = 6;
   const bobbingAmount = 0.075;
   activeBobbingTime += bobbingSpeed * deltaTime;
   // Calculate the bobbing offset using a sine wave
@@ -184,7 +194,12 @@ function updateBobbing(deltaTime) {
 keyboardInput();
 
 // Add terrain
-const terrain = new Terrain({ size: 400, segments: 200, amplitude: 12 });
+const terrain = new Terrain({
+  size: 400,
+  segments: 200,
+  amplitude: 12,
+  clearing: CAMPSITE,
+});
 terrain.mesh.receiveShadow = true; // So tree shadows show up on the ground
 scene.add(terrain.mesh);
 
