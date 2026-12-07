@@ -27,10 +27,7 @@ export function createCampfire(terrain) {
 
   const stoneGeometry = new THREE.IcosahedronGeometry(STONE_RADIUS, 1);
 
-  const stoneMaterial = new THREE.MeshStandardMaterial({
-    color: 0x808080,
-    roughness: 1,
-  });
+  const stoneMaterial = createTexturedMaterial("stone");
 
   for (let i = 0; i < STONE_COUNT; i++) {
     const angle = (i / STONE_COUNT) * Math.PI * 2;
@@ -78,10 +75,14 @@ function createLogs() {
     16,
   );
 
-  const logMaterial = new THREE.MeshStandardMaterial({
-    color: 0x79502e,
-    roughness: 1,
-  });
+  const barkMaterial = createTexturedMaterial("bark");
+  const woodMaterial = createTexturedMaterial("wood");
+
+  const logMaterial = [
+    barkMaterial, // Curved cylinder surface
+    woodMaterial, // Top circular face
+    woodMaterial, // Bottom circular face
+  ];
 
   // Create bottom layer
   for (let i = 0; i < 2; i++) {
@@ -112,4 +113,26 @@ function createLogs() {
   }
 
   return logs;
+}
+
+const textureLoader = new THREE.TextureLoader();
+
+function createTexturedMaterial(folder) {
+  const colorTexture = textureLoader.load(`src/textures/${folder}/color.jpg`);
+
+  const normalTexture = textureLoader.load(`src/textures/${folder}/normal.jpg`);
+
+  const roughnessTexture = textureLoader.load(
+    `src/textures/${folder}/roughness.jpg`,
+  );
+
+  colorTexture.colorSpace = THREE.SRGBColorSpace;
+
+  return new THREE.MeshStandardMaterial({
+    map: colorTexture,
+    normalMap: normalTexture,
+    roughnessMap: roughnessTexture,
+    roughness: 1,
+    metalness: 0,
+  });
 }
