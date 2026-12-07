@@ -140,10 +140,10 @@ export class Sun {
     const hour = hourAngle(getHourOfDay(date));
 
     this.altitude = sunAltitude(declination, hour);
-    this.height = Math.sin(THREE.MathUtils.degToRad(this.altitude)); // 1 overhead, 0 at the horizon, below 0 at night
+    this.direction = sunDirection(declination, hour);
     ({ sunrise: this.sunrise, sunset: this.sunset } = sunriseSunset(declination));
 
-    this.pivot.quaternion.setFromUnitVectors(PIVOT_FORWARD, sunDirection(declination, hour));
+    this.pivot.quaternion.setFromUnitVectors(PIVOT_FORWARD, this.direction);
     this._updateColor();
   }
 
