@@ -7,6 +7,7 @@ The math used in the project. Angles are in degrees.
 - [Calendar](#calendar)
 - [Sun](#sun)
 - [Temperature](#temperature)
+- [Weather](#weather)
 
 ## Calendar
 
@@ -81,7 +82,7 @@ sun position = player position + 150 × (east, up, -north)
 All in [`src/temperature.js`](../src/temperature.js). In °F.
 
 ```
-temperature = seasons + day and night + weather   (kept between 0 and 99)
+temperature = seasons + day and night + warm and cold spells   (kept between 0 and 99)
 ```
 
 **Seasons**: 8°F on January 20th, 92°F on July 21st.
@@ -96,8 +97,19 @@ seasons = 50 - 42 × cos(360 × (N - 20) / 365)
 day and night = 4 × cos(360 × (hour - 15) / 24)
 ```
 
-**Weather**: random warm spells and cold snaps, up to 4°F, lasting a few days. Made with Perlin noise from [`src/noise.js`](../src/noise.js).
+**Warm and cold spells**: random warm spells and cold snaps, up to 4°F, lasting a few days. Made with Perlin noise from [`src/noise.js`](../src/noise.js).
 
 ```
-weather = 4 × noise(hours / 72)
+warm and cold spells = 4 × noise(hours / 72)
+```
+
+## Weather
+
+All in [`src/weather.js`](../src/weather.js). Calculated from the time alone, so nothing is saved.
+
+**Precipitation**: a storm about every 3 days, lasting under an hour to about 35 hours. Uses the same Perlin noise as the temperature, on a different row so storms don't follow the temperature. Three layers of noise (fractal Brownian motion) give every storm a different length, and the 40 hour period keeps storms from starting at the same time each day.
+
+```
+storm noise = 2 × fbm(hours / 40, 3 layers)   (stretched to between -1 and 1)
+precipitating when storm noise > 0.25
 ```
