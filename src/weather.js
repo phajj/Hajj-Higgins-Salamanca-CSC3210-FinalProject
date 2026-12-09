@@ -6,6 +6,7 @@
  */
 
 import { worldNoise } from "./noise.js";
+import { Temperature } from "./temperature.js";
 
 const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
 
@@ -15,13 +16,17 @@ const PRECIPITATION_NOISE_ROW = 100; // An integer row gives 1D noise in [-0.5, 
 const NOISE_NORMALIZATION_SCALE = 2; // Stretches [-0.5, 0.5] to [-1, 1]
 const PRECIPITATION_THRESHOLD = 0.25; // A storm about every 3 days, lasting under an hour to about 35 hours
 
+const FREEZING_FAHRENHEIT = 32; // Snow at or below, rain above
+
 export class Weather {
   /**
    * Create a weather generator.
    *
+   * @param {Temperature} temperature The temperature that decides snow or rain.
    * @param {Perlin} noise The noise to sample for storms.
    */
-  constructor(noise = worldNoise) {
+  constructor(temperature = new Temperature(), noise = worldNoise) {
+    this.temperature = temperature;
     this.noise = noise;
   }
 
@@ -34,6 +39,30 @@ export class Weather {
   isPrecipitatingAt(date) {
     const stormNoise = this.getStormNoise(date);
     return stormNoise > PRECIPITATION_THRESHOLD;
+  }
+
+  /**
+   * Check whether it's snowing at a given moment: precipitating at or below 32°F.
+   *
+   * @param {Date} date The moment to sample.
+   * @returns {boolean} True when it's precipitating and freezing.
+   */
+  isSnowingAt(date) {
+    const isPrecipitating = this.isPrecipitatingAt(date);
+    const stormFahrenheit = this.temperature.getFahrenheitAt(date);
+    return isPrecipitating && stormFahrenheit <= FREEZING_FAHRENHEIT;
+  }
+
+  /**
+   * Check whether it's raining at a given moment: precipitating above 32°F.
+   *
+   * @param {Date} date The moment to sample.
+   * @returns {boolean} True when it's precipitating and above freezing.
+   */
+  isRainingAt(date) {
+    const isPrecipitating = this.isPrecipitatingAt(date);
+    const stormFahrenheit = this.temperature.getFahrenheitAt(date);
+    return isPrecipitating && stormFahrenheit > FREEZING_FAHRENHEIT;
   }
 
   /**

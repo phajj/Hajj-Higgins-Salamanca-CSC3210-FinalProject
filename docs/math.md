@@ -113,3 +113,10 @@ All in [`src/weather.js`](../src/weather.js). Calculated from the time alone, so
 storm noise = 2 × fbm(hours / 40, 3 layers)   (stretched to between -1 and 1)
 precipitating when storm noise > 0.25
 ```
+
+**Snow or rain**: depends on the temperature when it's precipitating.
+
+```
+snow when temperature ≤ 32°F
+rain when temperature > 32°F
+```
