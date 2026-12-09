@@ -138,3 +138,9 @@ snow cover = (36 - 3-day average) / (36 - 28)   (kept between 0 and 1)
 | 28°F or colder | 1 |
 | 32°F | 0.5 |
 | 36°F or warmer | 0 |
+
+**Ice amount**: how frozen the pond is, from 0 (liquid water) to 1 (frozen solid). The same blend as the snow cover: frozen solid at or below 28°F, liquid at or above 36°F.
+
+```
+ice amount = (36 - 3-day average) / (36 - 28)   (kept between 0 and 1)
+```

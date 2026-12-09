@@ -101,6 +101,17 @@ export class Weather {
   }
 
   /**
+   * Get how much of the pond is frozen, from the 3-day average: frozen solid at or below 28°F, liquid at or above 36°F.
+   *
+   * @param {Date} date The moment to sample.
+   * @returns {number} The ice amount, from 0 (liquid water) to 1 (frozen solid).
+   */
+  getIceAmountAt(date) {
+    const averageFahrenheit = this.getThreeDayAverageFahrenheitAt(date);
+    return getColdStretchAmount(averageFahrenheit);
+  }
+
+  /**
    * Get the storm noise: fbm1D(totalHours ÷ 40) with 3 octaves, normalized to [−1, 1].
    *
    * @param {Date} date The moment to sample.
