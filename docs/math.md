@@ -126,3 +126,15 @@ rain when temperature > 32°F
 ```
 3-day average = (temperature now + 6 hours ago + 12 hours ago + ... + 66 hours ago) / 12
 ```
+
+**Snow cover**: how much snow is on the ground, from 0 (none) to 1 (full). Full at or below 28°F, none at or above 36°F, a straight line in between.
+
+```
+snow cover = (36 - 3-day average) / (36 - 28)   (kept between 0 and 1)
+```
+
+| 3-day average | Snow cover |
+| --- | --- |
+| 28°F or colder | 1 |
+| 32°F | 0.5 |
+| 36°F or warmer | 0 |

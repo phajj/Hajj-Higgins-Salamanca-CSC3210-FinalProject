@@ -21,6 +21,9 @@ const FREEZING_FAHRENHEIT = 32; // Snow at or below, rain above
 const AVERAGE_WINDOW_HOURS = 72; // 3 days
 const AVERAGE_SAMPLE_SPACING_HOURS = 6; // Divides 24 evenly, so the daily cycle cancels out
 
+const FULLY_COLD_FAHRENHEIT = 28; // A 3-day average at or below this is a fully cold stretch
+const FULLY_WARM_FAHRENHEIT = 36; // A 3-day average at or above this is a fully warm stretch
+
 export class Weather {
   /**
    * Create a weather generator.
@@ -87,6 +90,17 @@ export class Weather {
   }
 
   /**
+   * Get how much snow covers the ground, from the 3-day average: full at or below 28°F, none at or above 36°F.
+   *
+   * @param {Date} date The moment to sample.
+   * @returns {number} The snow cover, from 0 (none) to 1 (full).
+   */
+  getSnowCoverAt(date) {
+    const averageFahrenheit = this.getThreeDayAverageFahrenheitAt(date);
+    return getColdStretchAmount(averageFahrenheit);
+  }
+
+  /**
    * Get the storm noise: fbm1D(totalHours ÷ 40) with 3 octaves, normalized to [−1, 1].
    *
    * @param {Date} date The moment to sample.
@@ -99,4 +113,18 @@ export class Weather {
     const scaledNoise = rawNoise * NOISE_NORMALIZATION_SCALE;
     return Math.max(-1, Math.min(1, scaledNoise));
   }
+}
+
+/**
+ * Blend a 3-day average into how cold the stretch has been: 1 at or below 28°F, 0 at or above 36°F,
+ * and a straight line in between.
+ *
+ * @param {number} averageFahrenheit The 3-day average temperature in °F.
+ * @returns {number} The amount, from 0 (warm stretch) to 1 (cold stretch).
+ */
+function getColdStretchAmount(averageFahrenheit) {
+  const blendRange = FULLY_WARM_FAHRENHEIT - FULLY_COLD_FAHRENHEIT;
+  const degreesBelowWarm = FULLY_WARM_FAHRENHEIT - averageFahrenheit;
+  const unclampedAmount = degreesBelowWarm / blendRange;
+  return Math.max(0, Math.min(1, unclampedAmount));
 }
