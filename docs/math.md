@@ -120,3 +120,9 @@ precipitating when storm noise > 0.25
 snow when temperature ≤ 32°F
 rain when temperature > 32°F
 ```
+
+**3-day average**: the temperature over the past 72 hours, sampled every 6 hours. The 12 samples are spread evenly over 3 days, so the day and night swing cancels out.
+
+```
+3-day average = (temperature now + 6 hours ago + 12 hours ago + ... + 66 hours ago) / 12
+```

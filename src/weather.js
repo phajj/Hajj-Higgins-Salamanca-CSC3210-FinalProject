@@ -18,6 +18,9 @@ const PRECIPITATION_THRESHOLD = 0.25; // A storm about every 3 days, lasting und
 
 const FREEZING_FAHRENHEIT = 32; // Snow at or below, rain above
 
+const AVERAGE_WINDOW_HOURS = 72; // 3 days
+const AVERAGE_SAMPLE_SPACING_HOURS = 6; // Divides 24 evenly, so the daily cycle cancels out
+
 export class Weather {
   /**
    * Create a weather generator.
@@ -63,6 +66,24 @@ export class Weather {
     const isPrecipitating = this.isPrecipitatingAt(date);
     const stormFahrenheit = this.temperature.getFahrenheitAt(date);
     return isPrecipitating && stormFahrenheit > FREEZING_FAHRENHEIT;
+  }
+
+  /**
+   * Get the average temperature over the past 3 days, sampled every 6 hours.
+   * The 12 samples are now, 6 hours ago, ... 66 hours ago.
+   *
+   * @param {Date} date The moment to sample back from.
+   * @returns {number} The average temperature in °F, between 0 and 99.
+   */
+  getThreeDayAverageFahrenheitAt(date) {
+    const sampleCount = AVERAGE_WINDOW_HOURS / AVERAGE_SAMPLE_SPACING_HOURS;
+    let totalFahrenheit = 0;
+    for (let sampleIndex = 0; sampleIndex < sampleCount; sampleIndex++) {
+      const hoursAgo = sampleIndex * AVERAGE_SAMPLE_SPACING_HOURS;
+      const sampleDate = new Date(date.getTime() - hoursAgo * MILLISECONDS_PER_HOUR);
+      totalFahrenheit += this.temperature.getFahrenheitAt(sampleDate);
+    }
+    return totalFahrenheit / sampleCount;
   }
 
   /**
