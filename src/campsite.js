@@ -38,6 +38,12 @@ function createLogBench(materials) {
   bench.castShadow = true;
   bench.receiveShadow = true;
 
+  bench.userData.collider = {
+    type: "rectangle",
+    halfWidth: BENCH_RADIUS,
+    halfLength: BENCH_LENGTH / 2,
+  };
+
   return bench;
 }
 
@@ -59,6 +65,11 @@ function createStump(materials) {
 
   stump.castShadow = true;
   stump.receiveShadow = true;
+
+  stump.userData.collider = {
+    type: "circle",
+    radius: STUMP_RADIUS * 1.15,
+  };
 
   return stump;
 }

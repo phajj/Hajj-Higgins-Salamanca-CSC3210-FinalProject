@@ -59,6 +59,12 @@ export function createCampfire(terrain) {
     CAMPSITE.z,
   );
 
+  // Circular collision boundary for the entire campfire
+  campfire.userData.collider = {
+    type: "circle",
+    radius: RING_RADIUS + STONE_RADIUS * 1.1,
+  };
+
   return campfire;
 }
 
