@@ -16,6 +16,12 @@ const STUMP_HEIGHT = 0.55;
 
 const SEATING_DISTANCE = 3.2;
 
+const TENT_WIDTH = 3;
+const TENT_HEIGHT = 2.2;
+const TENT_LENGTH = 4;
+
+const FABRIC_REPEAT = 2;
+
 /**
  * Creates a horizontal log for seating.
  *
@@ -75,6 +81,96 @@ function createStump(materials) {
 }
 
 /**
+ * Creates an A-frame camping tent.
+ *
+ * @returns {THREE.Group} The tent and its components
+ */
+function createTent(color) {
+  const tent = new THREE.Group();
+
+  // Define the triangular cross-section
+  const shape = new THREE.Shape();
+
+  shape.moveTo(-TENT_WIDTH / 2, 0);
+  shape.lineTo(TENT_WIDTH / 2, 0);
+  shape.lineTo(0, TENT_HEIGHT);
+  shape.closePath();
+
+  // Extend the triangle into a 3D shape
+  const geometry = new THREE.ExtrudeGeometry(shape, {
+    depth: TENT_LENGTH,
+    bevelEnabled: false,
+  });
+
+  // Center the geometry along the z-axis
+  geometry.translate(0, 0, -TENT_LENGTH / 2);
+
+  // Load fabric material
+  const fabricMaterial = createTexturedMaterial("tent-fabric");
+
+  // Enable tiling for the color texture
+  const texture = fabricMaterial.map;
+
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+
+  texture.repeat.set(FABRIC_REPEAT, FABRIC_REPEAT);
+  texture.needsUpdate = true;
+
+  // Create the fabric material
+  const material = new THREE.MeshStandardMaterial({
+    map: texture,
+    roughness: 1,
+    metalness: 0,
+    color: color,
+  });
+
+  // Create the tent body
+  const tentBody = new THREE.Mesh(geometry, material);
+
+  tentBody.castShadow = true;
+  tentBody.receiveShadow = true;
+
+  tent.add(tentBody);
+
+  tentBody.castShadow = true;
+  tentBody.receiveShadow = false;
+
+  tent.add(tentBody);
+
+  // Create the triangular entrance
+  const entranceShape = new THREE.Shape();
+
+  entranceShape.moveTo(-0.85, 0);
+  entranceShape.lineTo(0.85, 0);
+  entranceShape.lineTo(0, 1.5);
+  entranceShape.closePath();
+
+  const entranceGeometry = new THREE.ShapeGeometry(entranceShape);
+
+  const entranceMaterial = new THREE.MeshStandardMaterial({
+    color: 0x000000,
+    roughness: 1,
+  });
+
+  const entrance = new THREE.Mesh(entranceGeometry, entranceMaterial);
+
+  // Place entrance slightly in front of the tent
+  entrance.position.set(0, 0.02, TENT_LENGTH / 2 + 0.01);
+
+  tent.add(entrance);
+
+  // Rectangular collision boundary
+  tent.userData.collider = {
+    type: "rectangle",
+    halfWidth: TENT_WIDTH / 2,
+    halfLength: TENT_LENGTH / 2,
+  };
+
+  return tent;
+}
+
+/**
  * Creates and positions seating around the campfire.
  *
  * @param {Terrain} terrain - The ground to place seating on
@@ -120,6 +216,24 @@ export function createCampsite(terrain) {
 
     campsite.add(stump);
   }
+
+  // Create and positions the tents
+
+  // Red tent
+  const tent1 = createTent(0xc94c4c);
+
+  tent1.position.set(4.5, 0, -6.5);
+  tent1.rotation.y = -Math.PI / 4;
+
+  campsite.add(tent1);
+
+  // Blue tent
+  const tent2 = createTent(0x4c78b8);
+
+  tent2.position.set(-4.5, 0, -6.5);
+  tent2.rotation.y = Math.PI / 4;
+
+  campsite.add(tent2);
 
   // Position the campsite group at the clearing center
   campsite.position.set(
