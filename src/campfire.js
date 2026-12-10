@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import { CAMPSITE } from "./config.js";
+import { createTexturedMaterial } from "./materials.js";
 
 /**
- * The campfire
+ * Creates a campfire
  *
  * @Author Laura Salamanca
  */
@@ -48,8 +49,8 @@ export function createCampfire(terrain) {
     stone.receiveShadow = true;
 
     campfire.add(stone);
-    campfire.add(createLogs());
   }
+  campfire.add(createLogs());
 
   // Position the campfire at the campsite center
   campfire.position.set(
@@ -113,26 +114,4 @@ function createLogs() {
   }
 
   return logs;
-}
-
-const textureLoader = new THREE.TextureLoader();
-
-function createTexturedMaterial(folder) {
-  const colorTexture = textureLoader.load(`src/textures/${folder}/color.jpg`);
-
-  const normalTexture = textureLoader.load(`src/textures/${folder}/normal.jpg`);
-
-  const roughnessTexture = textureLoader.load(
-    `src/textures/${folder}/roughness.jpg`,
-  );
-
-  colorTexture.colorSpace = THREE.SRGBColorSpace;
-
-  return new THREE.MeshStandardMaterial({
-    map: colorTexture,
-    normalMap: normalTexture,
-    roughnessMap: roughnessTexture,
-    roughness: 1,
-    metalness: 0,
-  });
 }
