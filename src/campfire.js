@@ -215,6 +215,7 @@ function createFlames() {
       emissiveIntensity: 2,
       roughness: 1,
       metalness: 0,
+      fog: false,
     });
 
     const flame = new THREE.Mesh(geometry, material);

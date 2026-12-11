@@ -51,6 +51,7 @@ const fragmentShader = `
     float nearHorizon = 1.0 - smoothstep(0.0, 0.6, abs(direction.y));
     float glow = glowStrength * pow(nearSun, 3.0) * nearHorizon;
     gl_FragColor = vec4(mix(skyColor, glowColor, glow), 1.0);
+    #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
 `;
@@ -70,7 +71,10 @@ export class Sky {
       depthWrite: false,
       depthTest: false,
     });
-    this.mesh = new THREE.Mesh(new THREE.SphereGeometry(SKY_RADIUS, 32, 16), this.material);
+    this.mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(SKY_RADIUS, 32, 16),
+      this.material,
+    );
     this.mesh.renderOrder = -1; // Drawn first, so everything else draws over it
     this.mesh.frustumCulled = false;
   }
@@ -90,8 +94,27 @@ export class Sky {
       THREE.MathUtils.smoothstep(sun.altitude, ...GLOW_START) *
       (1 - THREE.MathUtils.smoothstep(sun.altitude, ...GLOW_END));
   }
-}
 
+  /**
+   * Synchronizes the fog color with the current sky.
+   *
+   * @param {THREE.Fog} fog - The scene's fog
+   */
+  updateFog(fog) {
+    if (!fog) return;
+
+    const uniforms = this.material.uniforms;
+
+    // Match the current sky color
+    fog.color.copy(uniforms.skyColor.value);
+
+    // Incorporate sunrise and sunset colors
+    fog.color.lerp(
+      uniforms.glowColor.value,
+      uniforms.glowStrength.value * 0.25,
+    );
+  }
+}
 /**
  * Sets a color to the blend of the two colors the altitude falls between.
  * @param {{ altitude: number, color: THREE.Color }[]} colors: sorted by altitude
@@ -107,6 +130,10 @@ function blendColors(colors, altitude, target) {
   const nextIndex = colors.findIndex((stop) => stop.altitude > altitude);
   const below = colors[nextIndex - 1];
   const above = colors[nextIndex];
-  const blend = THREE.MathUtils.smoothstep(altitude, below.altitude, above.altitude);
+  const blend = THREE.MathUtils.smoothstep(
+    altitude,
+    below.altitude,
+    above.altitude,
+  );
   return target.lerpColors(below.color, above.color, blend);
 }
