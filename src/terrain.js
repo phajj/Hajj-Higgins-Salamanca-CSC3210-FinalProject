@@ -15,12 +15,14 @@ export class Terrain {
    * @param segments   grid cells per side (vertices = segments + 1)
    * @param amplitude  max height in world units
    * @param scale      noise frequency; smaller = broader, smoother hills
+   * @param clearing   the flattened campsite location
    */
   constructor({
     size = 400,
     segments = 200,
     amplitude = 12,
     scale = 0.012,
+    clearing = null,
   } = {}) {
     this.size = size;
     this.segments = segments;
@@ -28,6 +30,7 @@ export class Terrain {
     this.half = size / 2;
     this.amplitude = amplitude;
     this.perlin = worldNoise; // Shared with the temperature, so both use the same seed
+    this.clearing = clearing;
 
     const n = segments + 1;
     this.heights = new Float32Array(n * n);
@@ -35,16 +38,34 @@ export class Terrain {
     this.geometry = new THREE.PlaneGeometry(size, size, segments, segments);
     this.geometry.rotateX(-Math.PI / 2); // lay flat
 
+    // Natural hill height at any point
+    const rawHeight = (x, z) => {
+      // Base rolling hills (low octave count keeps it smooth)
+      let h = this.perlin.fbm(x * scale, z * scale, 5);
+      // Adds gentle high-frequency bumpiness so walking feels "bumpy"
+      h += 0.05 * this.perlin.noise(x * 0.15, z * 0.15);
+      return h * amplitude;
+    };
+    // The clearing is flattened to the natural height at its center
+    const flatHeight = clearing ? rawHeight(clearing.x, clearing.z) : 0;
+
     // Fill the heightmap
     for (let i = 0; i < n; i++) {
       for (let j = 0; j < n; j++) {
         const x = j * this.step - this.half;
         const z = i * this.step - this.half;
-        // Base rolling hills (low octave count keeps it smooth)
-        let h = this.perlin.fbm(x * scale, z * scale, 5);
-        // Adds gentle high-frequency bumpiness so walking feels "bumpy"
-        h += 0.05 * this.perlin.noise(x * 0.15, z * 0.15);
-        this.heights[i * n + j] = h * amplitude;
+        let height = rawHeight(x, z);
+        if (clearing) {
+          // 0 inside the flat area, easing up to 1 (untouched hills) at the outer edge
+          const distance = Math.hypot(x - clearing.x, z - clearing.z);
+          const keep = THREE.MathUtils.smoothstep(
+            distance,
+            clearing.inner,
+            clearing.outer,
+          );
+          height = flatHeight + (height - flatHeight) * keep;
+        }
+        this.heights[i * n + j] = height;
       }
     }
 
@@ -112,12 +133,16 @@ export class Terrain {
 
         // Dirt shows up on steep spots and in noise patches
         let dirtAmount =
-          smooth(0.05, 0.25, slope) +
-          smooth(0.62, 0.78, dirtNoise) * 0.8;
+          smooth(0.05, 0.25, slope) + smooth(0.62, 0.78, dirtNoise) * 0.8;
 
         grass.lerpColors(grassDark, grassLight, grassNoise);
         dirt.lerpColors(dirtDark, dirtLight, grassNoise);
-        out.lerpColors(grass, dirt, dirtAmount);
+        if (this.clearing) {
+          const c = this.clearing;
+          const distance = Math.hypot(x - c.x, z - c.z);
+          dirtAmount += (1 - smooth(c.inner * 0.5, c.inner, distance)) * 0.9;
+        }
+        out.lerpColors(grass, dirt, Math.min(dirtAmount, 1));
         colors.setXYZ(k, out.r, out.g, out.b);
       }
     }

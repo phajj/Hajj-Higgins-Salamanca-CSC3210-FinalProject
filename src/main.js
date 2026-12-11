@@ -13,13 +13,22 @@ import { Weather } from "./weather.js";
 import { TemperatureDisplay } from "./temperatureDisplay.js";
 import { CalendarDisplay } from "./calendarDisplay.js";
 import { createHud } from "./hud.js";
-import { createPlayerBody, moveArms, moveLegs, resetLimbs } from "./playerBody.js";
+import {
+  createPlayerBody,
+  moveArms,
+  moveLegs,
+  resetLimbs,
+} from "./playerBody.js";
+import { CAMPSITE } from "./config.js";
+import { createCampfire } from "./campfire.js";
+import { createCampsite } from "./campsite.js";
 
 const MOUSE_SENSITIVITY = 0.002;
-const CAMERA_MOVE_SPEED = 5; // Units per second 
+const CAMERA_MOVE_SPEED = 5; // Units per second
 const MAX_DELTA_TIME = 0.1;
 const TREE_COLLISION_RADIUS = 0.7; // How close the camera can get to a tree's center (trunk + body width)
 const FLASHLIGHT_TILT_UP = THREE.MathUtils.degToRad(30); // How far above the view direction the beam aims
+const PLAYER_COLLISION_RADIUS = 0.25; // for collisions with objects
 
 // Scene
 const scene = new THREE.Scene();
@@ -132,20 +141,34 @@ function updateMovement(deltaTime) {
   if (movement.lengthSq() > 0) {
     // (assisted by Claude Code)
     movement.normalize().multiplyScalar(CAMERA_MOVE_SPEED * deltaTime);
-    // Only take the step if it doesn't walk into a tree
-    if (!hitsTree(camera.position.x + movement.x, camera.position.z + movement.z))
+
+    // Calculate the player's proposed next position
+    const nextX = camera.position.x + movement.x;
+    const nextZ = camera.position.z + movement.z;
+
+    // Only move if there are no collisions
+    if (!hitsTree(nextX, nextZ) && !hitsCampsite(nextX, nextZ)) {
       camera.position.add(movement);
-    updateBobbing(deltaTime);
-    // Swing the shadow body's limbs while walking
-    moveArms();
-    moveLegs();
+
+      updateBobbing(deltaTime);
+
+      // Swing the shadow body's limbs while walking
+      moveArms();
+      moveLegs();
+    } else {
+      // Reset to standing eye height above the ground
+      activeBobbingTime = 0;
+      camera.position.y = groundHeight() + baseCameraY;
+      // Ease the shadow body's limbs back to standing
+      resetLimbs(deltaTime);
+    }
   } else {
-    // Reset to standing eye height above the ground
+    // Player is not pressing any movement keys
     activeBobbingTime = 0;
     camera.position.y = groundHeight() + baseCameraY;
-    // Ease the shadow body's limbs back to standing
     resetLimbs(deltaTime);
   }
+
   // Keep the shadow body standing on the ground under the camera, facing where the camera looks (assisted by Claude Code)
   playerBody.position.set(camera.position.x, groundHeight(), camera.position.z);
   playerBody.rotation.y = camera.rotation.y;
@@ -154,8 +177,49 @@ function updateMovement(deltaTime) {
 // True if (x, z) is within TREE_COLLISION_RADIUS of any tree
 function hitsTree(x, z) {
   return forest.trees.children.some(
-    (tree) => Math.hypot(x - tree.position.x, z - tree.position.z) < TREE_COLLISION_RADIUS
+    (tree) =>
+      Math.hypot(x - tree.position.x, z - tree.position.z) <
+      TREE_COLLISION_RADIUS,
   );
+}
+
+/**
+ * Checks whether the player's next position intersects
+ * the campfire or any campsite seating.
+ *
+ * @param {number} x - Proposed player x position
+ * @param {number} z - Proposed player z position
+ * @returns {boolean} Whether a collision occurs
+ */
+function hitsCampsite(x, z) {
+  const objects = [campfire, ...campsite.children];
+
+  return objects.some((object) => {
+    const collider = object.userData.collider;
+
+    if (!collider) return false;
+
+    // Get the object's position in world coordinates
+    const position = object.getWorldPosition(new THREE.Vector3());
+
+    // Circular collision (campfire and stumps)
+    if (collider.type === "circle") {
+      const distance = Math.hypot(x - position.x, z - position.z);
+
+      return distance < collider.radius + PLAYER_COLLISION_RADIUS;
+    }
+
+    // Rectangular collision (log benches)
+    if (collider.type === "rectangle") {
+      return (
+        Math.abs(x - position.x) <
+          collider.halfWidth + PLAYER_COLLISION_RADIUS &&
+        Math.abs(z - position.z) < collider.halfLength + PLAYER_COLLISION_RADIUS
+      );
+    }
+
+    return false;
+  });
 }
 
 // Bobbing state
@@ -174,7 +238,7 @@ function groundHeight() {
  * @param {number} deltaTime Seconds since the last frame
  */
 function updateBobbing(deltaTime) {
-  const bobbingSpeed = 6; 
+  const bobbingSpeed = 6;
   const bobbingAmount = 0.075;
   activeBobbingTime += bobbingSpeed * deltaTime;
   // Calculate the bobbing offset using a sine wave
@@ -186,7 +250,12 @@ function updateBobbing(deltaTime) {
 keyboardInput();
 
 // Add terrain
-const terrain = new Terrain({ size: 400, segments: 200, amplitude: 12 });
+const terrain = new Terrain({
+  size: 400,
+  segments: 200,
+  amplitude: 12,
+  clearing: CAMPSITE,
+});
 terrain.mesh.receiveShadow = true; // So tree shadows show up on the ground
 scene.add(terrain.mesh);
 
@@ -194,6 +263,19 @@ scene.add(terrain.mesh);
 const forest = populateForest(terrain, camera.position);
 scene.add(forest.trees, forest.plants);
 
+// Add campfire
+const campfire = createCampfire(terrain);
+scene.add(campfire);
+
+// Add campsite seating
+const campsite = createCampsite(terrain);
+scene.add(campsite);
+
+console.log("Campfire collider:", campfire.userData.collider);
+
+campsite.children.forEach((object) => {
+  console.log("Seating collider:", object.userData.collider);
+});
 const temperature = new Temperature();
 const weather = new Weather(temperature);
 
