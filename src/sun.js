@@ -109,10 +109,11 @@ export class Sun {
   constructor() {
     this.pivot = new THREE.Group();
 
-    // Basic material so the sun is always fully bright, whatever the lighting
+    // Basic material so the sun is always fully bright, whatever the lighting.
+    // Fog and tone mapping are off so its color isn't washed out into the sky.
     this.mesh = new THREE.Mesh(
       new THREE.SphereGeometry(SUN_SIZE, 32, 16),
-      new THREE.MeshBasicMaterial({ color: SUN_COLOR })
+      new THREE.MeshBasicMaterial({ color: SUN_COLOR, fog: false, toneMapped: false })
     );
     this.mesh.position.set(0, 0, -ORBIT_RADIUS);
     this.pivot.add(this.mesh);
