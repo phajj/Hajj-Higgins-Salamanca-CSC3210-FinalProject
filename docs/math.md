@@ -8,6 +8,7 @@ The math used in the project. Angles are in degrees.
 - [Sun](#sun)
 - [Temperature](#temperature)
 - [Weather](#weather)
+- [Snow](#snow)
 
 ## Calendar
 
@@ -143,4 +144,43 @@ snow cover = (36 - 3-day average) / (36 - 28)   (kept between 0 and 1)
 
 ```
 ice amount = (36 - 3-day average) / (36 - 28)   (kept between 0 and 1)
+```
+
+## Snow
+
+All in [`src/snow.js`](../src/snow.js). Whitens each pixel that faces the sky, by the [snow cover](#weather).
+
+**1. Facing up**: the height (y) of the surface's normal. 1 faces straight up, 0 faces sideways, below 0 faces down.
+
+```
+up = y of the world space normal
+```
+
+**2. Snow on the surface**: none at or below `start`, the most at or above `full`, a smooth S-curve in between.
+
+```
+t = (up - start) / (full - start)   (kept between 0 and 1)
+surface amount = t² × (3 - 2t)
+```
+
+| Surface | start | full |
+| --- | --- | --- |
+| Ground and objects | 0.4 | 0.8 |
+| Trees | 0.1 | 0.5 |
+
+Trees start lower because their branches are thin and steep. The top of a branch 30° from vertical only has an `up` of 0.5.
+
+**3. Color**: the surface's own color blended toward white, before lighting (snow color is a slightly blue white).
+
+```
+amount = surface amount × snow cover
+color  = own color × (1 - amount) + snow color × amount
+```
+
+**4. Light**: the low winter sun is dim and yellow, which would turn the snow tan. After lighting, the snow keeps 10% of the light's tint and is made 2.6 times brighter. Shadows and nights still darken it.
+
+```
+gray       = brightness of the lit color × snow color
+snow light = 2.6 × (0.1 × lit color + 0.9 × gray)
+final      = lit color × (1 - amount) + snow light × amount
 ```
