@@ -18,7 +18,7 @@ import {
   resetLimbs,
 } from "./playerBody.js";
 import { CAMPSITE } from "./config.js";
-import { createCampfire } from "./campfire.js";
+import { createCampfire, updateCampfire } from "./campfire.js";
 import { createCampsite } from "./campsite.js";
 
 const MOUSE_SENSITIVITY = 0.002;
@@ -305,6 +305,7 @@ function animate() {
   const delta = Math.min(clock.getDelta(), MAX_DELTA_TIME);
   advanceTime(delta);
   updateMovement(delta);
+  updateCampfire(campfire, delta);
   // After the player moves, so the sky is centered on where they are this frame
   sun.update(camera.position);
   moon.update();
