@@ -20,7 +20,7 @@ import {
   resetLimbs,
 } from "./playerBody.js";
 import { CAMPSITE } from "./config.js";
-import { createCampfire } from "./campfire.js";
+import { createCampfire, updateCampfire } from "./campfire.js";
 import { createCampsite } from "./campsite.js";
 
 const MOUSE_SENSITIVITY = 0.002;
@@ -34,12 +34,19 @@ const PLAYER_COLLISION_RADIUS = 0.25; // for collisions with objects
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x000000);
 
+// Distance-based atmospheric fog
+scene.fog = new THREE.Fog(0x5fa8d3, 60, 180);
+
 // Renderer
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(window.devicePixelRatio);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap; // Softens shadow edges
+// Balance bright and dark areas of the scene
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+
 document.body.appendChild(renderer.domElement);
 
 // Camera (perspective)
@@ -315,10 +322,12 @@ function animate() {
   const delta = Math.min(clock.getDelta(), MAX_DELTA_TIME);
   advanceTime(delta);
   updateMovement(delta);
+  updateCampfire(campfire, delta);
   // After the player moves, so the sky is centered on where they are this frame
   sun.update(camera.position);
   moon.update();
   sky.update(sun, camera.position);
+  sky.updateFog(scene.fog);
   calendarDisplay.update();
   temperatureDisplay.update();
   snow.update();

@@ -23,7 +23,11 @@ export class Moon {
     this.pivot = sun.pivot;
 
     // Same sphere as the sun, on the opposite side of the pivot (the sun is at -z)
-    this.mesh = new THREE.Mesh(sun.mesh.geometry, new THREE.MeshBasicMaterial({ color: MOON_COLOR }));
+    // Fog and tone mapping are off so its color isn't washed out into the sky
+    this.mesh = new THREE.Mesh(
+      sun.mesh.geometry,
+      new THREE.MeshBasicMaterial({ color: MOON_COLOR, fog: false, toneMapped: false })
+    );
     this.mesh.position.set(0, 0, ORBIT_RADIUS);
     this.pivot.add(this.mesh);
 
