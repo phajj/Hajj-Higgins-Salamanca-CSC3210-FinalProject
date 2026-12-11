@@ -38,14 +38,38 @@ export function populateForest(terrain, spawn) {
   const plantTemplate = createFractalPlant(PLANT_ITERATIONS);
 
   for (let i = 0; i < TREES_PER_TYPE; i++) {
-    place(trees, shareCopy(ternaryTemplate), true, TREE_RADIUS);
-    place(trees, createStochasticTree(), true, TREE_RADIUS);
-    place(trees, createStochasticPine(), true, TREE_RADIUS);
+    // Ternary tree - deciduous
+    const ternary = shareCopy(ternaryTemplate);
+    ternary.userData.deciduous = true;
+    place(trees, ternary, true, TREE_RADIUS);
+
+    // Stochastic leafy tree - deciduous
+    const leafy = createStochasticTree();
+    leafy.userData.deciduous = true;
+    place(trees, leafy, true, TREE_RADIUS);
+
+    // Stochastic pine - evergreen
+    const pine = createStochasticPine();
+    pine.userData.deciduous = false;
+    place(trees, pine, true, TREE_RADIUS);
   }
   for (let i = 0; i < PLANT_COUNT; i++)
     place(plants, shareCopy(plantTemplate), false, PLANT_RADIUS);
 
-  return { trees, plants };
+  // Collect foliage from deciduous trees only
+  const deciduousFoliage = [];
+
+  for (const tree of trees.children) {
+    if (tree.userData.deciduous) {
+      const foliage = tree.getObjectByName("foliage");
+
+      if (foliage) {
+        deciduousFoliage.push(foliage);
+      }
+    }
+  }
+
+  return { trees, plants, deciduousFoliage };
 
   // Puts the object at a free random spot on the ground with a random turn and size
   function place(parent, object, isTree, radius) {
@@ -105,6 +129,7 @@ function shareCopy(template) {
   const copy = new THREE.Group();
   for (const source of template.children) {
     const mesh = new THREE.InstancedMesh(source.geometry, source.material, 0);
+    mesh.name = source.name;
     mesh.instanceMatrix = source.instanceMatrix;
     mesh.instanceColor = source.instanceColor;
     mesh.count = source.count;

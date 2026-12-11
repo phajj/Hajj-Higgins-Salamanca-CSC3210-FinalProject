@@ -7,7 +7,7 @@ import { Sun } from "./sun.js";
 import { Moon } from "./moon.js";
 import { Sky } from "./sky.js";
 import { Snow, TREE_SNOW_FACING } from "./snow.js";
-import { advanceTime } from "./calendar.js";
+import { advanceTime, getCurrentDate, subscribe } from "./calendar.js";
 import { Temperature } from "./temperature.js";
 import { Weather } from "./weather.js";
 import { TemperatureDisplay } from "./temperatureDisplay.js";
@@ -22,6 +22,9 @@ import {
 import { CAMPSITE } from "./config.js";
 import { createCampfire } from "./campfire.js";
 import { createCampsite } from "./campsite.js";
+import { SeasonalFoliage } from "./foliage.js";
+
+import { setCurrentDate } from "./calendar.js";
 
 const MOUSE_SENSITIVITY = 0.002;
 const CAMERA_MOVE_SPEED = 5; // Units per second
@@ -262,6 +265,17 @@ scene.add(terrain.mesh);
 // Add trees and plants
 const forest = populateForest(terrain, camera.position);
 scene.add(forest.trees, forest.plants);
+
+// Initialize seasonal foliage for deciduous trees
+const seasonalFoliage = new SeasonalFoliage(forest.deciduousFoliage);
+
+// Apply foliage based on the starting date
+seasonalFoliage.update(getCurrentDate());
+
+// Update foliage whenever the in-game hour changes
+subscribe(({ date }) => {
+  seasonalFoliage.update(date);
+});
 
 // Add campfire
 const campfire = createCampfire(terrain);

@@ -18,7 +18,7 @@ import * as THREE from "three";
  *   / / \  roll left / right   (around the turtle's local Y axis, the heading)
  *   [ / ]  push / pop the turtle's state (start / end a branch)
  *   anything else (X, T, ...) only controls how the grammar grows and draws nothing
- * 
+ *
  * (copied from project 5)
  * @author Jackson Higgins
  */
@@ -41,8 +41,7 @@ export function expand(axiom, rules, iterations, random = Math.random) {
         next.push(symbol); // Constant
       else if (typeof rule === "string")
         next.push(rule); // Deterministic rule
-      else
-        next.push(pickSuccessor(rule, random())); // Stochastic rule
+      else next.push(pickSuccessor(rule, random())); // Stochastic rule
     }
     current = next.join("");
   }
@@ -55,8 +54,7 @@ export function expand(axiom, rules, iterations, random = Math.random) {
 function pickSuccessor(choices, roll) {
   for (const { probability, successor } of choices) {
     roll -= probability;
-    if (roll < 0)
-      return successor;
+    if (roll < 0) return successor;
   }
   return choices[choices.length - 1].successor; // Guards against probabilities that sum to slightly under 1
 }
@@ -83,7 +81,9 @@ function seededRandom(seed) {
 
 // Leaf shapes, each with its base at the origin and pointing up +Y (about 2 units long before leafSize scales them)
 const LEAF_GEOMETRIES = {
-  leaf: new THREE.SphereGeometry(1, 6, 3).scale(0.45, 1, 0.08).translate(0, 1, 0), // Flat oval leaf
+  leaf: new THREE.SphereGeometry(1, 6, 3)
+    .scale(0.45, 1, 0.08)
+    .translate(0, 1, 0), // Flat oval leaf
   needle: new THREE.ConeGeometry(0.08, 2, 3).translate(0, 1, 0), // Thin pine needle
 };
 
@@ -124,30 +124,38 @@ const ROTATIONS = {
  * @param {function} options.random: returns a number in [0, 1); drives jitter, roll, and leaf placement
  * @returns {THREE.Group} the plant, with its base at the group's origin
  */
-export function buildLSystem(sentence, {
-  angle = 25,
-  length = 1,
-  radius = 0.1,
-  lengthScale = 1,
-  radiusScale = 1,
-  taper = 1,
-  jitter = 0,
-  branchRoll = 0,
-  tropism = 0,
-  leafShape = "leaf",
-  leafSize = 0.15,
-  leavesPerCluster = 6,
-  branchColor = 0x5b3a1e,
-  leafColor = 0x3f7f2f,
-  height,
-  random = seededRandom(1),
-} = {}) {
+export function buildLSystem(
+  sentence,
+  {
+    angle = 25,
+    length = 1,
+    radius = 0.1,
+    lengthScale = 1,
+    radiusScale = 1,
+    taper = 1,
+    jitter = 0,
+    branchRoll = 0,
+    tropism = 0,
+    leafShape = "leaf",
+    leafSize = 0.15,
+    leavesPerCluster = 6,
+    branchColor = 0x5b3a1e,
+    leafColor = 0x3f7f2f,
+    height,
+    random = seededRandom(1),
+  } = {},
+) {
   const turn = THREE.MathUtils.degToRad(angle);
   const jitterAngle = THREE.MathUtils.degToRad(jitter);
   const rollAngle = THREE.MathUtils.degToRad(branchRoll);
   const randomSigned = () => random() * 2 - 1; // Random number in [-1, 1)
 
-  let turtle = { position: new THREE.Vector3(), orientation: new THREE.Quaternion(), length, radius };
+  let turtle = {
+    position: new THREE.Vector3(),
+    orientation: new THREE.Quaternion(),
+    length,
+    radius,
+  };
   const stack = [];
   const branchMatrices = [];
   const leafMatrices = [];
@@ -163,7 +171,9 @@ export function buildLSystem(sentence, {
   for (const symbol of sentence) {
     if (symbol === "F") {
       scale.set(turtle.radius, turtle.length, turtle.radius);
-      branchMatrices.push(new THREE.Matrix4().compose(turtle.position, turtle.orientation, scale));
+      branchMatrices.push(
+        new THREE.Matrix4().compose(turtle.position, turtle.orientation, scale),
+      );
       heading.copy(Y_AXIS).applyQuaternion(turtle.orientation);
       turtle.position.addScaledVector(heading, turtle.length);
       turtle.radius *= taper;
@@ -178,16 +188,33 @@ export function buildLSystem(sentence, {
     } else if (symbol === "L" || symbol === "*") {
       for (let i = 0; i < leavesPerCluster; i++) {
         // Spin each leaf randomly around the branch, then tilt it 20 to 80 degrees outward
-        leafOrientation.copy(turtle.orientation)
+        leafOrientation
+          .copy(turtle.orientation)
           .multiply(rotation.setFromAxisAngle(Y_AXIS, random() * Math.PI * 2))
-          .multiply(rotation.setFromAxisAngle(X_AXIS, THREE.MathUtils.degToRad(20 + random() * 60)));
+          .multiply(
+            rotation.setFromAxisAngle(
+              X_AXIS,
+              THREE.MathUtils.degToRad(20 + random() * 60),
+            ),
+          );
         scale.setScalar(leafSize * (0.8 + random() * 0.4));
-        leafMatrices.push(new THREE.Matrix4().compose(turtle.position, leafOrientation, scale));
-        leafColors.push(new THREE.Color(leafColor).offsetHSL(randomSigned() * 0.03, randomSigned() * 0.1, randomSigned() * 0.08));
+        leafMatrices.push(
+          new THREE.Matrix4().compose(turtle.position, leafOrientation, scale),
+        );
+        leafColors.push(
+          new THREE.Color(leafColor).offsetHSL(
+            randomSigned() * 0.03,
+            randomSigned() * 0.1,
+            randomSigned() * 0.08,
+          ),
+        );
       }
     } else if (symbol in ROTATIONS) {
       const [axis, direction] = ROTATIONS[symbol];
-      rotation.setFromAxisAngle(axis, direction * turn + randomSigned() * jitterAngle);
+      rotation.setFromAxisAngle(
+        axis,
+        direction * turn + randomSigned() * jitterAngle,
+      );
       turtle.orientation.multiply(rotation); // Rotate in the turtle's local frame
     } else if (symbol === "[") {
       stack.push({
@@ -199,25 +226,55 @@ export function buildLSystem(sentence, {
       turtle.length *= lengthScale;
       turtle.radius *= radiusScale;
       if (rollAngle !== 0)
-        turtle.orientation.multiply(rotation.setFromAxisAngle(Y_AXIS, randomSigned() * rollAngle));
+        turtle.orientation.multiply(
+          rotation.setFromAxisAngle(Y_AXIS, randomSigned() * rollAngle),
+        );
     } else if (symbol === "]") {
       turtle = stack.pop();
     }
   }
 
   // Each segment's top is `taper` times its bottom, matching the radius shrink after each F so segments join smoothly
-  const branchGeometry = new THREE.CylinderGeometry(taper, 1, 1, 6).translate(0, 0.5, 0);
+  const branchGeometry = new THREE.CylinderGeometry(taper, 1, 1, 6).translate(
+    0,
+    0.5,
+    0,
+  );
 
   const plant = new THREE.Group();
-  plant.add(createInstancedMesh(branchGeometry, new THREE.MeshPhongMaterial({ color: branchColor }), branchMatrices));
+
+  // Create and label the branches
+  const branchMesh = createInstancedMesh(
+    branchGeometry,
+    new THREE.MeshPhongMaterial({ color: branchColor }),
+    branchMatrices,
+  );
+
+  branchMesh.name = "branches";
+  plant.add(branchMesh);
+
+  // Create and label the foliage
   if (leafMatrices.length > 0) {
-    // White material so each leaf's instance color shows as is
-    const leafMaterial = new THREE.MeshPhongMaterial({ color: 0xffffff, flatShading: true });
-    plant.add(createInstancedMesh(LEAF_GEOMETRIES[leafShape], leafMaterial, leafMatrices, leafColors));
+    const leafMaterial = new THREE.MeshPhongMaterial({
+      color: 0xffffff,
+      flatShading: true,
+    });
+
+    const leafMesh = createInstancedMesh(
+      LEAF_GEOMETRIES[leafShape],
+      leafMaterial,
+      leafMatrices,
+      leafColors,
+    );
+
+    leafMesh.name = "foliage";
+    plant.add(leafMesh);
   }
 
   if (height !== undefined) {
-    const size = new THREE.Box3().setFromObject(plant).getSize(new THREE.Vector3());
+    const size = new THREE.Box3()
+      .setFromObject(plant)
+      .getSize(new THREE.Vector3());
     plant.scale.setScalar(height / size.y); // Scales around the base, so the base stays at the origin
   }
   return plant;
