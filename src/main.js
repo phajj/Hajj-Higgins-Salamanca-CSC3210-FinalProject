@@ -6,8 +6,10 @@ import { populateForest } from "./forest.js";
 import { Sun } from "./sun.js";
 import { Moon } from "./moon.js";
 import { Sky } from "./sky.js";
+import { Snow, TREE_SNOW_FACING } from "./snow.js";
 import { advanceTime } from "./calendar.js";
 import { Temperature } from "./temperature.js";
+import { Weather } from "./weather.js";
 import { TemperatureDisplay } from "./temperatureDisplay.js";
 import { CalendarDisplay } from "./calendarDisplay.js";
 import { createHud } from "./hud.js";
@@ -274,6 +276,14 @@ console.log("Campfire collider:", campfire.userData.collider);
 campsite.children.forEach((object) => {
   console.log("Seating collider:", object.userData.collider);
 });
+const temperature = new Temperature();
+const weather = new Weather(temperature);
+
+// Snow settles on the ground and trees in cold weather
+const snow = new Snow(weather);
+snow.addTo(terrain.mesh);
+snow.addTo(forest.trees, TREE_SNOW_FACING);
+
 // Add the sun, placed in the sky by the in game clock
 const sun = new Sun();
 scene.add(sun.pivot, sun.light.target);
@@ -292,7 +302,7 @@ scene.add(playerBody);
 // Date and temperature displays in the top left corner (t switches °F and °C)
 const hud = createHud();
 const calendarDisplay = new CalendarDisplay(hud);
-const temperatureDisplay = new TemperatureDisplay(hud, new Temperature());
+const temperatureDisplay = new TemperatureDisplay(hud, temperature);
 
 // Measures the time between frames so movement and the sun run at the same speed at any frame rate
 const clock = new THREE.Clock();
@@ -312,6 +322,7 @@ function animate() {
   sky.update(sun, camera.position);
   calendarDisplay.update();
   temperatureDisplay.update();
+  snow.update();
   renderer.render(scene, camera);
 }
 

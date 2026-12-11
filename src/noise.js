@@ -4,8 +4,8 @@
  * (moved out of terrain.js, originally copied from project 5)
  * @author Laura Salamanca
  *
- * The terrain and the temperature both sample `worldNoise`, so they share one permutation table built from
- * WORLD_SEED. The same seed always gives the same terrain and the same temperature for a given date.
+ * The terrain, the temperature, and the weather all sample `worldNoise`, so they share one permutation table built from
+ * WORLD_SEED. The same seed always gives the same terrain, and the same temperature and weather for a given date.
  */
 
 export const WORLD_SEED = 3210; // Change this to generate a different world
