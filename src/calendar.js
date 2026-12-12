@@ -9,11 +9,8 @@ const MILLISECONDS_PER_MINUTE = 60 * 1000;
 const MILLISECONDS_PER_HOUR = 60 * MILLISECONDS_PER_MINUTE;
 const MILLISECONDS_PER_DAY = 24 * MILLISECONDS_PER_HOUR;
 const MONTHS_PER_YEAR = 12;
-const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]; // No leap years: adds up to DAYS_PER_YEAR
-// Days in all the months before each month, e.g. March starts after 31 + 28 = 59 days
-const DAYS_BEFORE_MONTH = DAYS_IN_MONTH.map((_, month) =>
-    DAYS_IN_MONTH.slice(0, month).reduce((total, days) => total + days, 0)
-);
+const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]; // February has 29 in leap years
+const FEBRUARY = 1;
 const START_TIME = Date.UTC(2026, 0, 1, 6, 0); // January 1st, 2026 at 6:00 AM
 
 let timeSpeed = 10; // In game minutes per real second
@@ -48,20 +45,52 @@ export function getCurrentDate() {
 }
 
 /**
- * Get the day of the year (UTC), counting midnight on January 1st as day 1.
- * Includes the fraction of the current day so curves that use it (sun, temperature) don't jump at midnight:
- * noon on January 1st is 1.5, and the last moment of December 31st is just under 366.
- * The project has no leap years: every year is DAYS_PER_YEAR days, and February 29th counts as February 28th.
+ * Check if a year is a leap year: every 4th year, except century years not divisible by 400.
+ * (assisted by Claude Code)
+ *
+ * @param {number} year The year, e.g. 2028.
+ * @returns {boolean} True if the year has a February 29th.
+ */
+export function isLeapYear(year) {
+    return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+}
+
+/**
+ * Get how many days are in the date's year (UTC).
  * (assisted by Claude Code)
  *
  * @param {Date} date The moment to read.
- * @returns {number} The day of the year, from 1 up to (but not including) DAYS_PER_YEAR + 1.
+ * @returns {number} 366 in a leap year, 365 otherwise.
+ */
+export function getDaysInYear(date) {
+    return isLeapYear(date.getUTCFullYear()) ? 366 : 365;
+}
+
+/**
+ * Get how many days are in the date's month (UTC).
+ * (assisted by Claude Code)
+ *
+ * @param {Date} date The moment to read.
+ * @returns {number} 28 to 31, with 29 for February in a leap year.
+ */
+export function getDaysInMonth(date) {
+    const month = date.getUTCMonth();
+    const isLeapFebruary = month === FEBRUARY && isLeapYear(date.getUTCFullYear());
+    return DAYS_IN_MONTH[month] + (isLeapFebruary ? 1 : 0);
+}
+
+/**
+ * Get the day of the year (UTC), counting midnight on January 1st as day 1.
+ * Includes the fraction of the current day so curves that use it (sun, temperature) don't jump at midnight:
+ * noon on January 1st is 1.5, and the last moment of December 31st is just under getDaysInYear() + 1.
+ * (assisted by Claude Code)
+ *
+ * @param {Date} date The moment to read.
+ * @returns {number} The day of the year, from 1 up to (but not including) 366, or 367 in a leap year.
  */
 export function getDayOfYear(date) {
-    const month = date.getUTCMonth();
-    const dayOfMonth = Math.min(date.getUTCDate(), DAYS_IN_MONTH[month]);
-    const fractionOfDay = (date.getTime() % MILLISECONDS_PER_DAY) / MILLISECONDS_PER_DAY;
-    return DAYS_BEFORE_MONTH[month] + dayOfMonth + fractionOfDay;
+    const startOfYear = Date.UTC(date.getUTCFullYear(), 0, 1);
+    return (date.getTime() - startOfYear) / MILLISECONDS_PER_DAY + 1;
 }
 
 /**
@@ -82,34 +111,19 @@ export function getHourOfDay(date) {
 export function advanceTime(delta) {
     const previousTime = currentTime;
     const elapsedMinutes = delta * timeSpeed;
-    currentTime = skipLeapDay(currentTime + elapsedMinutes * MILLISECONDS_PER_MINUTE);
+    currentTime += elapsedMinutes * MILLISECONDS_PER_MINUTE;
     broadcastTimeChange(previousTime, currentTime);
 }
 
 /**
  * Jump to a date, such as after sleeping. Subscribers are notified once.
- * A date on February 29th lands on March 1st at the same time of day instead.
  *
  * @param {Date} date The in game date to jump to.
  */
 export function setCurrentDate(date) {
     const previousTime = currentTime;
-    currentTime = skipLeapDay(date.getTime());
+    currentTime = date.getTime();
     broadcastTimeChange(previousTime, currentTime);
-}
-
-/**
- * The project has no leap years, so February 29th never happens:
- * a moment on February 29th is moved one day ahead to the same time on March 1st.
- * (assisted by Claude Code)
- *
- * @param {number} time The moment in milliseconds.
- * @returns {number} The same moment, or one day later if it was on February 29th.
- */
-function skipLeapDay(time) {
-    const date = new Date(time);
-    const isLeapDay = date.getUTCMonth() === 1 && date.getUTCDate() === 29;
-    return isLeapDay ? time + MILLISECONDS_PER_DAY : time;
 }
 
 /**

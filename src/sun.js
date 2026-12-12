@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { DAYS_PER_YEAR, LATITUDE_DEGREES } from "./config.js";
-import { getCurrentDate, getDayOfYear, getHourOfDay } from "./calendar.js";
+import { LATITUDE_DEGREES } from "./config.js";
+import { getCurrentDate, getDayOfYear, getDaysInYear, getHourOfDay } from "./calendar.js";
 
 /**
  * The sun: a glowing sphere with a directional light, placed in the sky by the in game clock.
@@ -28,13 +28,14 @@ const SOLAR_NOON_HOUR = 12;
 
 /**
  * The sun's declination: its angle above (+) or below (-) the equator.
- * δ = -23.44° × cos(360°/365 × (day + 10)). See docs/math.md.
+ * δ = -23.44° × cos(360°/days in year × (day + 10)). See docs/math.md.
  * @param {number} dayOfYear: day of the year (Jan 1st is 1), from getDayOfYear()
+ * @param {number} daysInYear: 365, or 366 in a leap year, from getDaysInYear()
  * @returns {number} declination in degrees, from -23.44 (Dec solstice) to +23.44 (Jun solstice)
  * (assisted by Claude Code)
  */
-export function sunDeclination(dayOfYear) {
-  const yearAngle = THREE.MathUtils.degToRad((360 / DAYS_PER_YEAR) * (dayOfYear + DAYS_AFTER_WINTER_SOLSTICE));
+export function sunDeclination(dayOfYear, daysInYear) {
+  const yearAngle = THREE.MathUtils.degToRad((360 / daysInYear) * (dayOfYear + DAYS_AFTER_WINTER_SOLSTICE));
   return -AXIAL_TILT_DEGREES * Math.cos(yearAngle);
 }
 
@@ -137,7 +138,7 @@ export class Sun {
     this.light.target.position.copy(playerPosition);
 
     const date = getCurrentDate();
-    const declination = sunDeclination(getDayOfYear(date));
+    const declination = sunDeclination(getDayOfYear(date), getDaysInYear(date));
     const hour = hourAngle(getHourOfDay(date));
 
     this.altitude = sunAltitude(declination, hour);
