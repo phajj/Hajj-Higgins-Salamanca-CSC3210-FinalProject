@@ -20,7 +20,7 @@ N = days in earlier months + day of the month + fraction of today
 ```
 
 - January 1st is day 1. Noon on March 20th is 31 + 28 + 20 + 0.5 = 79.5.
-- Every year is 365 days. There are no leap years.
+- Every year is 365 days, or 366 in a leap year (every 4th year, except century years not divisible by 400, so 2000 is a leap year and 2100 isn't). February 29th is day 60.
 
 ## Sun
 
@@ -31,7 +31,7 @@ All in [`src/sun.js`](../src/sun.js).
 **2. Declination (δ)**: the season. +23.44 in June, −23.44 in December.
 
 ```
-δ = -23.44 × cos(360/365 × (N + 10))
+δ = -23.44 × cos(360 / days in the year × (N + 10))
 ```
 
 **3. Hour angle (H)**: the time of day. The sun moves 15° per hour.
@@ -131,7 +131,7 @@ temperature = seasons + day and night + warm and cold spells   (kept between 0 a
 **Seasons**: 8°F on January 20th, 92°F on July 21st.
 
 ```
-seasons = 50 - 42 × cos(360 × (N - 20) / 365)
+seasons = 50 - 42 × cos(360 × (N - 20) / days in the year)
 ```
 
 **Day and night**: 4°F warmer at 3 PM, 4°F colder at 3 AM.

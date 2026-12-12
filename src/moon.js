@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { LATITUDE_DEGREES } from "./config.js";
-import { getCurrentDate, getDayOfYear, getHourOfDay } from "./calendar.js";
+import { getCurrentDate, getDayOfYear, getDaysInYear, getHourOfDay } from "./calendar.js";
 import { ORBIT_RADIUS, castTerrainShadows, hourAngle, sunAltitude, sunDeclination, sunDirection } from "./sun.js";
 
 /**
@@ -112,7 +112,7 @@ export class Moon {
     this.material.uniforms.phase.value = phase;
 
     // Where the sun was phase × 24 hours ago (See docs/math.md)
-    const declination = sunDeclination(getDayOfYear(date));
+    const declination = sunDeclination(getDayOfYear(date), getDaysInYear(date));
     const hour = hourAngle(getHourOfDay(date) - phase * HOURS_PER_DAY);
     this.pivot.quaternion.setFromUnitVectors(PIVOT_FORWARD, sunDirection(declination, hour));
 
