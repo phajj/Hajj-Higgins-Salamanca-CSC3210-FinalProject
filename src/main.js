@@ -309,8 +309,9 @@ snow.addTo(forest.trees, TREE_SNOW_FACING);
 const sun = new Sun();
 scene.add(sun.pivot, sun.light.target);
 
-const moon = new Moon(sun);
-scene.add(moon.light.target);
+// Add the moon, placed in the sky and given its phase by the in game clock
+const moon = new Moon();
+scene.add(moon.pivot, moon.light.target);
 
 // Sky dome follows the sun: blue by day, a sunrise/sunset glow near the sun, black at night
 const sky = new Sky();
@@ -339,7 +340,7 @@ function animate() {
   updateCampfire(campfire, delta);
   // After the player moves, so the sky is centered on where they are this frame
   sun.update(camera.position);
-  moon.update();
+  moon.update(camera.position, sun);
   sky.update(sun, camera.position);
   sky.updateFog(scene.fog);
   calendarDisplay.update();
