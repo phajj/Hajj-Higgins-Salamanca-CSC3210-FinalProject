@@ -24,9 +24,6 @@ import { createCampfire, updateCampfire } from "./campfire.js";
 import { createCampsite } from "./campsite.js";
 import { SeasonalFoliage } from "./foliage.js";
 
-import { setCurrentDate } from "./calendar.js";
-import "./dateScrubber.js"; // TEMPORARY: date and time sliders for testing
-
 const MOUSE_SENSITIVITY = 0.002;
 const CAMERA_MOVE_SPEED = 5; // Units per second
 const MAX_DELTA_TIME = 0.1;
