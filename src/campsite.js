@@ -22,6 +22,17 @@ const TENT_LENGTH = 4;
 
 const FABRIC_REPEAT = 2;
 
+const FIREWOOD_RADIUS = 0.18;
+const FIREWOOD_LENGTH = 1.4;
+const FIREWOOD_ROWS = 3;
+
+const LANTERN_RADIUS = 0.18;
+const LANTERN_HEIGHT = 0.65;
+
+const LANTERN_LIGHT_COLOR = 0xffbb66;
+const LANTERN_LIGHT_INTENSITY = 3;
+const LANTERN_LIGHT_DISTANCE = 5;
+
 /**
  * Creates a horizontal log for seating.
  *
@@ -171,6 +182,169 @@ function createTent(color) {
 }
 
 /**
+ * Creates a pyramid-shaped stack of firewood.
+ *
+ * @param {Array} materials - Bark and cut wood materials
+ * @returns {THREE.Group} The stacked firewood
+ */
+function createFirewoodPile(materials) {
+  const pile = new THREE.Group();
+
+  const geometry = new THREE.CylinderGeometry(
+    FIREWOOD_RADIUS,
+    FIREWOOD_RADIUS,
+    FIREWOOD_LENGTH,
+    24,
+  );
+
+  const diameter = FIREWOOD_RADIUS * 2;
+
+  // Vertical distance between stacked rows
+  const rowHeight = Math.sqrt(3) * FIREWOOD_RADIUS;
+
+  for (let row = 0; row < FIREWOOD_ROWS; row++) {
+    const logsInRow = FIREWOOD_ROWS - row;
+
+    for (let i = 0; i < logsInRow; i++) {
+      const log = new THREE.Mesh(geometry, materials);
+
+      // Rotate the log horizontally
+      log.rotation.x = Math.PI / 2;
+
+      // Center each row of logs
+      log.position.set(
+        (i - (logsInRow - 1) / 2) * diameter,
+        FIREWOOD_RADIUS + row * rowHeight,
+        0,
+      );
+
+      log.castShadow = true;
+      log.receiveShadow = true;
+
+      pile.add(log);
+    }
+  }
+
+  // Collision boundary around the entire pile
+  pile.userData.collider = {
+    type: "rectangle",
+    halfWidth: FIREWOOD_ROWS * FIREWOOD_RADIUS,
+    halfLength: FIREWOOD_LENGTH / 2,
+  };
+
+  return pile;
+}
+
+/**
+ * Creates a camping lantern with a warm point light.
+ *
+ * @returns {THREE.Group} The camping lantern
+ */
+function createLantern() {
+  const lantern = new THREE.Group();
+
+  // Dark green metal material
+  const metalMaterial = new THREE.MeshStandardMaterial({
+    color: 0x354b3c,
+    metalness: 0.6,
+    roughness: 0.4,
+  });
+
+  // Glowing center material
+  const glowMaterial = new THREE.MeshStandardMaterial({
+    color: 0xffdd99,
+    emissive: LANTERN_LIGHT_COLOR,
+    emissiveIntensity: 2,
+    roughness: 0.3,
+  });
+
+  // Lantern base
+  const base = new THREE.Mesh(
+    new THREE.CylinderGeometry(LANTERN_RADIUS, LANTERN_RADIUS, 0.12, 24),
+    metalMaterial,
+  );
+
+  base.position.y = 0.06;
+  lantern.add(base);
+
+  // Glowing center
+  const glow = new THREE.Mesh(
+    new THREE.CylinderGeometry(
+      LANTERN_RADIUS * 0.7,
+      LANTERN_RADIUS * 0.7,
+      0.4,
+      24,
+    ),
+    glowMaterial,
+  );
+
+  glow.position.y = 0.32;
+  lantern.add(glow);
+
+  // Metal top
+  const top = new THREE.Mesh(
+    new THREE.CylinderGeometry(LANTERN_RADIUS * 0.6, LANTERN_RADIUS, 0.12, 24),
+    metalMaterial,
+  );
+
+  top.position.y = 0.58;
+  lantern.add(top);
+
+  // Four metal support rods
+  for (let i = 0; i < 4; i++) {
+    const angle = (i * Math.PI) / 2;
+
+    const rod = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.015, 0.015, 0.4, 8),
+      metalMaterial,
+    );
+
+    rod.position.set(
+      Math.cos(angle) * LANTERN_RADIUS * 0.85,
+      0.32,
+      Math.sin(angle) * LANTERN_RADIUS * 0.85,
+    );
+
+    lantern.add(rod);
+  }
+
+  // Carrying handle
+  const handle = new THREE.Mesh(
+    new THREE.TorusGeometry(0.1, 0.015, 8, 24, Math.PI),
+    metalMaterial,
+  );
+
+  handle.position.y = LANTERN_HEIGHT;
+  lantern.add(handle);
+
+  // Warm lantern light
+  const light = new THREE.PointLight(
+    LANTERN_LIGHT_COLOR,
+    LANTERN_LIGHT_INTENSITY,
+    LANTERN_LIGHT_DISTANCE,
+    2,
+  );
+
+  light.position.y = 0.32;
+  lantern.add(light);
+
+  // Store references for future interactions
+  lantern.userData.light = light;
+  lantern.userData.glowMaterial = glowMaterial;
+  lantern.userData.isOn = true;
+
+  // Enable shadows on the metal components
+  lantern.traverse((child) => {
+    if (child.isMesh && child !== glow) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+    }
+  });
+
+  return lantern;
+}
+
+/**
  * Creates and positions seating around the campfire.
  *
  * @param {Terrain} terrain - The ground to place seating on
@@ -234,6 +408,27 @@ export function createCampsite(terrain) {
   tent2.rotation.y = Math.PI / 4;
 
   campsite.add(tent2);
+
+  // Firewood pile
+  const firewoodPile = createFirewoodPile(materials);
+
+  firewoodPile.position.set(5.5, 0, 0);
+
+  campsite.add(firewoodPile);
+
+  // Lantern outside the red tent
+  const lantern1 = createLantern();
+
+  lantern1.position.set(1.5, 0, -5.75);
+
+  campsite.add(lantern1);
+
+  // Lantern outside the blue tent
+  const lantern2 = createLantern();
+
+  lantern2.position.set(-1.5, 0, -5.75);
+
+  campsite.add(lantern2);
 
   // Position the campsite group at the clearing center
   campsite.position.set(
