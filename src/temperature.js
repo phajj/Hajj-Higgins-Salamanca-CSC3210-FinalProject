@@ -5,8 +5,7 @@
  * @author Jackson Higgins
  */
 
-import { getCurrentDate, getDayOfYear, getHourOfDay } from "./calendar.js";
-import { DAYS_PER_YEAR } from "./config.js";
+import { getCurrentDate, getDayOfYear, getDaysInYear, getHourOfDay } from "./calendar.js";
 import { worldNoise } from "./noise.js";
 
 const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
@@ -62,14 +61,14 @@ export class Temperature {
   }
 
   /**
-   * Get the seasonal temperature: 50 − 42 × cos(2π × (dayOfYear − 20) ÷ 365).
+   * Get the seasonal temperature: 50 − 42 × cos(2π × (dayOfYear − 20) ÷ days in year).
    *
    * @param {Date} date The moment to sample.
    * @returns {number} The seasonal temperature in °F, between 8 and 92.
    */
   getYearlyFahrenheit(date) {
     const dayOfYear = getDayOfYear(date);
-    const yearFraction = (dayOfYear - COLDEST_DAY_OF_YEAR) / DAYS_PER_YEAR;
+    const yearFraction = (dayOfYear - COLDEST_DAY_OF_YEAR) / getDaysInYear(date);
     const yearAngle = 2 * Math.PI * yearFraction;
     return YEARLY_MEAN_FAHRENHEIT - YEARLY_AMPLITUDE_FAHRENHEIT * Math.cos(yearAngle);
   }

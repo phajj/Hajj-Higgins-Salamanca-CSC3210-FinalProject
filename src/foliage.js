@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { getDaysInMonth } from "./calendar.js";
 
 /**
  * Controls seasonal foliage color and visibility
@@ -22,8 +23,6 @@ const MONTHLY_COLORS = [
   0xa53b22, // November - deep red
   null, // December - bare
 ];
-
-const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 /**
  * Calculates the foliage color for the current date,
@@ -54,7 +53,7 @@ function getSeasonalColor(date) {
   // Calculate how far through the month we are
   const hours = date.getUTCHours();
 
-  const progress = (day - 1 + hours / 24) / DAYS_IN_MONTH[month];
+  const progress = (day - 1 + hours / 24) / getDaysInMonth(date);
 
   // Smoothly blend toward next month's color
   return color.lerp(new THREE.Color(nextColor), progress);

@@ -6,6 +6,7 @@ The math used in the project. Angles are in degrees.
 
 - [Calendar](#calendar)
 - [Sun](#sun)
+- [Moon](#moon)
 - [Temperature](#temperature)
 - [Weather](#weather)
 - [Snow](#snow)
@@ -19,7 +20,7 @@ N = days in earlier months + day of the month + fraction of today
 ```
 
 - January 1st is day 1. Noon on March 20th is 31 + 28 + 20 + 0.5 = 79.5.
-- Every year is 365 days. There are no leap years.
+- Every year is 365 days, or 366 in a leap year (every 4th year, except century years not divisible by 400, so 2000 is a leap year and 2100 isn't). February 29th is day 60.
 
 ## Sun
 
@@ -30,7 +31,7 @@ All in [`src/sun.js`](../src/sun.js).
 **2. Declination (δ)**: the season. +23.44 in June, −23.44 in December.
 
 ```
-δ = -23.44 × cos(360/365 × (N + 10))
+δ = -23.44 × cos(360 / days in the year × (N + 10))
 ```
 
 **3. Hour angle (H)**: the time of day. The sun moves 15° per hour.
@@ -70,13 +71,54 @@ sun position = player position + 150 × (east, up, -north)
 ```
 
 - The sun is always 150 units from the player.
-- The moon is always on the opposite side.
 
 **7. Light**: depends on the altitude.
 
 - Color: orange at the horizon, white by 20° up.
 - Brightness: 0 at the horizon, full (2) by 40° up.
 - Shadows: from the sun in the day, from the moon at night.
+
+## Moon
+
+All in [`src/moon.js`](../src/moon.js).
+
+**1. Phase**: how far through the real lunar cycle it is. 0 is a new moon, 0.5 is full, near 1 is new again.
+
+```
+phase = days since the new moon of January 6th, 2000 at 18:14 UTC / 29.53   (keeping only the fraction)
+```
+
+- 29.53 days is the average cycle. The real one varies a little, so the phase can be off by up to about half a day.
+- Average cycle (29.530588853 days, the mean synodic month): [Lunar month](https://en.wikipedia.org/wiki/Lunar_month), Wikipedia.
+- New moon of January 6th, 2000 at 18:14 UTC: [Phases of the Moon: 1901 to 2000](https://eclipse.gsfc.nasa.gov/phase/phases1901.html), NASA.
+
+| 2026 | Real moon | Phase |
+| --- | --- | --- |
+| January 1st (game start) | Waxing gibbous | 0.41 |
+| January 3rd | Full | 0.49 |
+| January 18th | New | 0.01 |
+
+**2. Lit fraction**: how much of the face is lit. 0 at a new moon, 1 at a full moon.
+
+```
+lit fraction = (1 - cos(360 × phase)) / 2
+```
+
+**3. Shape**: a shader lights the sphere from a direction set by the phase, so the lit part is the lit fraction of the face. Lit from the right while growing, from the left while shrinking (flipped south of the equator). The dark side is see-through.
+
+**4. Position**: the moon is where the sun was phase × 24 hours ago, using the sun's formulas and today's declination.
+
+| Phase | Behind the sun | In the sky |
+| --- | --- | --- |
+| New (0) | 0 hours | With the sun |
+| First quarter (0.25) | 6 hours | Highest at sunset |
+| Full (0.5) | 12 hours | Rises at sunset |
+
+**5. Light**: cool blue, brightest when full and high. Casts shadows only at night.
+
+```
+brightness = 0.4 × lit fraction × smoothstep(altitude, 0, 40)
+```
 
 ## Temperature
 
@@ -89,7 +131,7 @@ temperature = seasons + day and night + warm and cold spells   (kept between 0 a
 **Seasons**: 8°F on January 20th, 92°F on July 21st.
 
 ```
-seasons = 50 - 42 × cos(360 × (N - 20) / 365)
+seasons = 50 - 42 × cos(360 × (N - 20) / days in the year)
 ```
 
 **Day and night**: 4°F warmer at 3 PM, 4°F colder at 3 AM.
