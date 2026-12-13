@@ -22,6 +22,7 @@ import {
 import { CAMPSITE } from "./config.js";
 import { createCampfire, updateCampfire } from "./campfire.js";
 import { createCampsite } from "./campsite.js";
+import { updateClothesline } from "./clothesline.js";
 import { SeasonalFoliage } from "./foliage.js";
 
 const MOUSE_SENSITIVITY = 0.002;
@@ -336,6 +337,8 @@ function animate() {
   advanceTime(delta);
   updateMovement(delta);
   updateCampfire(campfire, delta);
+  // After the player moves, so the towels are pushed from where the player is this frame
+  updateClothesline(campsite.userData.clothesline, delta, playerBody.position);
   // After the player moves, so the sky is centered on where they are this frame
   sun.update(camera.position);
   moon.update(camera.position, sun);

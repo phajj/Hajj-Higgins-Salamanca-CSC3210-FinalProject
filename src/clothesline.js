@@ -1,8 +1,11 @@
 import * as THREE from "three";
+import { Cloth, ClothSimulation } from "./cloth.js";
 
 /**
  * A clothesline made of sticks: each end is two sticks crossed in an X,
  * and a third stick rests in the V above both crossings to form the line.
+ * Three towels are folded over the line and move as simulated cloth, bumping
+ * into each other and getting pushed aside by the player.
  *
  * @Author Jackson Higgins (assisted by Claude Code)
  */
@@ -16,6 +19,24 @@ const LINE_HEIGHT = 2.62;
 
 // Distance of each crossed end from the middle of the line
 const END_OFFSET = 2;
+
+const TOWEL_WIDTH = 1;
+
+// Full towel length before folding, so each half hangs about 1.4 meters
+const TOWEL_LENGTH = 3;
+const TOWEL_COLUMNS = 12;
+const TOWEL_ROWS = 38;
+
+// Where each towel hangs along the line, and its color
+const TOWELS = [
+  { x: -1.3, color: 0xc0392b },
+  { x: 0, color: 0x2e86ab },
+  { x: 1.3, color: 0xf1c40f },
+];
+
+// The player's body, as an upright capsule that pushes the towels aside
+const PLAYER_RADIUS = 0.35;
+const PLAYER_HEIGHT = 1.9;
 
 /**
  * Creates one stick of a crossed end, leaning across the line.
@@ -109,5 +130,77 @@ export function createClothesline(materials) {
   const lineStick = createLineStick(materials);
   clothesline.add(lineStick);
 
+  const towels = [];
+  for (let towelIndex = 0; towelIndex < TOWELS.length; towelIndex++) {
+    const towelPlacement = TOWELS[towelIndex];
+
+    // Each towel gets its own wind seed so the three don't flap in step
+    const windSeed = 100 + towelIndex * 37;
+    // Fold the towel over the line stick's axis, where it should hang along the line
+    const foldCenter = new THREE.Vector3(towelPlacement.x, LINE_HEIGHT, 0);
+    const towel = createTowel(towelPlacement.color, windSeed, foldCenter);
+
+    clothesline.add(towel.mesh);
+    towels.push(towel);
+  }
+
+  // One simulation for all the towels, so they can collide with each other
+  clothesline.userData.towelSimulation = new ClothSimulation(towels);
+
   return clothesline;
+}
+
+/**
+ * Creates one towel as a piece of simulated cloth.
+ *
+ * @param {number} color - The towel's color, as a hex number
+ * @param {number} windSeed - Offsets this towel's turbulence from the others'
+ * @param {THREE.Vector3} foldCenter - Point on the line stick's axis where the towel's fold sits
+ * @returns {Cloth} The towel, folded over the line stick
+ */
+function createTowel(color, windSeed, foldCenter) {
+  // Both sides are drawn, since the wind turns the towel to show its back
+  const material = new THREE.MeshStandardMaterial({
+    color: color,
+    roughness: 1,
+    metalness: 0,
+    side: THREE.DoubleSide,
+  });
+
+  return new Cloth(
+    TOWEL_WIDTH,
+    TOWEL_LENGTH,
+    TOWEL_COLUMNS,
+    TOWEL_ROWS,
+    material,
+    windSeed,
+    foldCenter,
+    LINE_RADIUS,
+  );
+}
+
+/**
+ * Advances the towels' cloth simulation, with the player pushing them aside.
+ *
+ * @param {THREE.Group} clothesline - A clothesline from createClothesline
+ * @param {number} deltaTime - Seconds since the last frame
+ * @param {THREE.Vector3} playerFeet - Where the player stands, on the ground, in world space
+ */
+export function updateClothesline(clothesline, deltaTime, playerFeet) {
+  /*
+   * The towels are simulated in the clothesline's own space. Refresh its world
+   * matrix first: the renderer only does that while drawing, so on the very
+   * first frame it hasn't happened yet.
+   */
+  clothesline.updateWorldMatrix(true, false);
+  const localFeet = clothesline.worldToLocal(playerFeet.clone());
+
+  const playerBody = {
+    x: localFeet.x,
+    z: localFeet.z,
+    radius: PLAYER_RADIUS,
+    top: localFeet.y + PLAYER_HEIGHT,
+  };
+
+  clothesline.userData.towelSimulation.update(deltaTime, playerBody);
 }

@@ -243,6 +243,9 @@ export function createCampsite(terrain) {
 
   campsite.add(clothesline);
 
+  // Kept so the render loop can advance the towels' cloth simulation
+  campsite.userData.clothesline = clothesline;
+
   // Position the campsite group at the clearing center
   campsite.position.set(
     CAMPSITE.x,
