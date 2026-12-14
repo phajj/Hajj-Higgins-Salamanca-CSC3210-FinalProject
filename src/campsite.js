@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { CAMPSITE } from "./config.js";
 import { createTexturedMaterial } from "./materials.js";
+import { createClothesline } from "./clothesline.js";
 
 /**
  * Campsite seating and decorations
@@ -429,6 +430,15 @@ export function createCampsite(terrain) {
   lantern2.position.set(-1.5, 0, -5.75);
 
   campsite.add(lantern2);
+  // Clothesline behind the tents, its front facing the campfire
+  const clothesline = createClothesline(materials);
+
+  clothesline.position.set(0, 0, -9);
+
+  campsite.add(clothesline);
+
+  // Kept so the render loop can advance the towels' cloth simulation
+  campsite.userData.clothesline = clothesline;
 
   // Position the campsite group at the clearing center
   campsite.position.set(
