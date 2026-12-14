@@ -160,7 +160,7 @@ export class Sun {
 
     const brightness = THREE.MathUtils.smoothstep(this.altitude, 0, FULL_BRIGHTNESS_ALTITUDE);
     this.light.intensity = LIGHT_INTENSITY * brightness;
-    // Below the horizon the sun's light is off and the moon's light turns on
+    // Below the horizon the sun's light is off and its shadows fade in with its brightness as it rises
     this.light.castShadow = this.altitude > 0;
   }
 }
