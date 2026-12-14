@@ -25,8 +25,11 @@ import { createCampfire, updateCampfire } from "./campfire.js";
 import { createCampsite } from "./campsite.js";
 import { updateClothesline } from "./clothesline.js";
 import { SeasonalFoliage } from "./foliage.js";
+import { InteractionSystem } from "./interactions.js";
 import { RestPrompt } from "./rest/prompt.js";
 import { RestMenu } from "./rest/menu.js";
+import { MarshmallowSystem } from "./marshmallow.js";
+import { SeatingSystem } from "./seating.js";
 
 const MOUSE_SENSITIVITY = 0.002;
 const CAMERA_MOVE_SPEED = 5; // Units per second
@@ -98,6 +101,10 @@ const dotMesh = new THREE.Mesh(dotCursor, dotMaterial);
 dotMesh.position.set(0, 0, -1);
 camera.add(dotMesh);
 
+// Audio listener for positional sound
+const listener = new THREE.AudioListener();
+camera.add(listener);
+
 /**
  * Handles keyboard input for perspectiveCamera movement:
  * w a s d
@@ -117,6 +124,21 @@ function keyboardInput() {
     // Toggle flashlight on/off
     if (event.key.toLocaleLowerCase() === "f")
       flashlight.visible = !flashlight.visible;
+    // Interact with the targeted object
+    if (event.key.toLowerCase() === "e" && !event.repeat && controls.isLocked) {
+      if (seating.isSitting) {
+        seating.standUp();
+      } else {
+        interactions.interact();
+      }
+    }
+    if (event.key.toLowerCase() === "r" && !event.repeat && controls.isLocked) {
+      if (marshmallows.heldStick) {
+        marshmallows.replaceMarshmallow();
+      } else {
+        interactions.secondaryInteract();
+      }
+    }
     // Rest at the campfire
     if (event.key.toLocaleLowerCase() === "e" && restPrompt.visible)
       restMenu.open();
@@ -143,6 +165,22 @@ const movement = new THREE.Vector3();
  * @param {number} deltaTime Seconds since the last frame
  */
 function updateMovement(deltaTime) {
+  // Disable walking and bobbing while seated
+  if (seating.isSitting) {
+    activeBobbingTime = 0;
+    resetLimbs(deltaTime);
+
+    playerBody.position.set(
+      camera.position.x,
+      groundHeight(),
+      camera.position.z,
+    );
+
+    playerBody.rotation.y = camera.rotation.y;
+
+    return;
+  }
+
   // Use the camera's view and horizontal axes so WASD follows its orientation
   camera.getWorldDirection(forward);
   // Flatten camera on the ground terrain
@@ -299,14 +337,21 @@ const campfire = createCampfire(terrain);
 scene.add(campfire);
 
 // Add campsite seating
-const campsite = createCampsite(terrain);
+const campsite = createCampsite(terrain, listener);
 scene.add(campsite);
 
-console.log("Campfire collider:", campfire.userData.collider);
+const seating = new SeatingSystem(camera, campsite, campfire);
 
-campsite.children.forEach((object) => {
-  console.log("Seating collider:", object.userData.collider);
-});
+// First-person marshmallow roasting
+const marshmallows = new MarshmallowSystem(
+  camera,
+  campsite.userData.marshmallowTable,
+  campfire,
+);
+
+// Initialize campsite interactions
+const interactions = new InteractionSystem(camera, [campsite, campfire]);
+
 const temperature = new Temperature();
 const weather = new Weather(temperature);
 
@@ -357,6 +402,9 @@ function animate() {
     updateMovement(delta);
   }
   updateCampfire(campfire, delta);
+
+  marshmallows.update(delta);
+
   // After the player moves, so the towels are pushed from where the player is this frame
   updateClothesline(campsite.userData.clothesline, delta, playerBody.position);
   // After the player moves, so the sky is centered on where they are this frame
@@ -368,6 +416,19 @@ function animate() {
   temperatureDisplay.update();
   if (!restMenu.isOpen) restPrompt.update(camera);
   snow.update();
+
+  if (controls.isLocked) {
+    if (seating.isSitting) {
+      interactions.prompt.textContent = "[E] Stand up";
+
+      interactions.prompt.style.display = "block";
+    } else {
+      interactions.update();
+    }
+  } else {
+    interactions.prompt.style.display = "none";
+  }
+
   renderer.render(scene, camera);
 }
 
