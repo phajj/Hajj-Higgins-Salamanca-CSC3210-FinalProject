@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { LATITUDE_DEGREES } from "./config.js";
 import { getCurrentDate, getDayOfYear, getDaysInYear, getHourOfDay } from "./calendar.js";
-import { ORBIT_RADIUS, castTerrainShadows, hourAngle, sunAltitude, sunDeclination, sunDirection } from "./sun.js";
+import { ORBIT_RADIUS, castTerrainShadows, followPlayer, hourAngle, sunAltitude, sunDeclination, sunDirection } from "./sun.js";
 
 /**
  * The moon: a sphere with a cool blue directional light, its phase set by the real lunar cycle.
@@ -104,9 +104,6 @@ export class Moon {
    * @param {import("./sun.js").Sun} sun: to know when the sun is down
    */
   update(playerPosition, sun) {
-    this.pivot.position.copy(playerPosition);
-    this.light.target.position.copy(playerPosition);
-
     const date = getCurrentDate();
     const phase = moonPhase(date);
     this.material.uniforms.phase.value = phase;
@@ -114,7 +111,9 @@ export class Moon {
     // Where the sun was phase × 24 hours ago (See docs/math.md)
     const declination = sunDeclination(getDayOfYear(date), getDaysInYear(date));
     const hour = hourAngle(getHourOfDay(date) - phase * HOURS_PER_DAY);
-    this.pivot.quaternion.setFromUnitVectors(PIVOT_FORWARD, sunDirection(declination, hour));
+    const direction = sunDirection(declination, hour);
+    this.pivot.quaternion.setFromUnitVectors(PIVOT_FORWARD, direction);
+    followPlayer(this.pivot, this.light, playerPosition, direction);
 
     // Brightness = maximum × lit fraction × how high the moon is (See docs/math.md)
     const litFraction = (1 - Math.cos(2 * Math.PI * phase)) / 2;

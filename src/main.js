@@ -18,6 +18,7 @@ import {
   moveArms,
   moveLegs,
   resetLimbs,
+  plantFeet,
 } from "./playerBody.js";
 import { CAMPSITE } from "./config.js";
 import { createCampfire, updateCampfire } from "./campfire.js";
@@ -189,6 +190,8 @@ function updateMovement(deltaTime) {
   // Keep the shadow body standing on the ground under the camera, facing where the camera looks (assisted by Claude Code)
   playerBody.position.set(camera.position.x, groundHeight(), camera.position.z);
   playerBody.rotation.y = camera.rotation.y;
+  // Stretch each leg down to the ground under its own foot (matters on slopes)
+  plantFeet((x, z) => terrain.heightAt(x, z));
 }
 
 // True if (x, z) is within TREE_COLLISION_RADIUS of any tree
