@@ -113,13 +113,20 @@ function createLogs() {
     16,
   );
 
-  const barkMaterial = createTexturedMaterial("bark");
-  const woodMaterial = createTexturedMaterial("wood");
+  /*
+   * Copies of the camp's shared bark and wood, so the snow that settles on the camp's
+   * wood doesn't reach the burning logs. The copies share the same textures.
+   * (assisted by Claude Code)
+   */
+  const sharedBarkMaterial = createTexturedMaterial("bark");
+  const sharedWoodMaterial = createTexturedMaterial("wood");
+  const logBarkMaterial = sharedBarkMaterial.clone();
+  const logWoodMaterial = sharedWoodMaterial.clone();
 
   const logMaterial = [
-    barkMaterial, // Curved cylinder surface
-    woodMaterial, // Top circular face
-    woodMaterial, // Bottom circular face
+    logBarkMaterial, // Curved cylinder surface
+    logWoodMaterial, // Top circular face
+    logWoodMaterial, // Bottom circular face
   ];
 
   // Create bottom layer
