@@ -1,0 +1,238 @@
+/*
+ * Rest feature: the "Press E to rest" prompt, and the black screen with the "Rest until" card.
+ * Markup is in markup.html. Behavior is in prompt.js and menu.js.
+ *
+ * (by Claude Code)
+ */
+
+/* "Press E to rest", just below the dot cursor in the center of the screen */
+.rest-prompt {
+  position: fixed;
+  top: calc(50% + 24px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  color: white;
+  font: bold 20px sans-serif;
+  text-shadow: 0 0 4px black; /* Readable against both the day and night sky */
+  pointer-events: none; /* Clicks still reach the canvas to lock the pointer */
+}
+
+.rest-prompt.shown {
+  display: block;
+}
+
+/* Black screen that fades in and out, holding the menu card */
+.rest-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: none;
+  background: #000;
+  opacity: 0;
+  transition: opacity 1s; /* Matches FADE_SECONDS in menu.js */
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #f2f2f2;
+}
+
+.rest-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, calc(-50% + 8px));
+  width: min(380px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  background: #101010;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s, transform 0.3s, visibility 0.3s;
+}
+
+.rest-card.shown {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, -50%);
+}
+
+.rest-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.rest-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rest-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8a8a8a;
+}
+
+.rest-field,
+.rest-date-part,
+.rest-time {
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 15px;
+  color: #f2f2f2;
+  background: #1a1a1a;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  outline: none;
+  color-scheme: dark;
+  transition: border-color 0.15s;
+}
+
+.rest-date-part:focus,
+.rest-time:focus {
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.rest-date-part.invalid {
+  border-color: #d9534f;
+}
+
+.rest-date {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rest-date-part {
+  width: 56px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.rest-date-part.year {
+  width: 76px;
+}
+
+.rest-date-separator {
+  color: #555;
+}
+
+.rest-weekday {
+  margin-left: auto;
+  font-size: 14px;
+  color: #8a8a8a;
+}
+
+.rest-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  margin: 8px 0;
+  border-radius: 2px;
+  /* White up to the thumb, dim after it; --fill is set in menu.js */
+  background: linear-gradient(to right, #f2f2f2 var(--fill, 0%), rgba(255, 255, 255, 0.15) var(--fill, 0%));
+  outline: none;
+  cursor: pointer;
+}
+
+.rest-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.12);
+  transition: box-shadow 0.15s;
+}
+
+.rest-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.12);
+}
+
+.rest-slider:hover::-webkit-slider-thumb,
+.rest-slider:focus::-webkit-slider-thumb {
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.2);
+}
+
+.rest-slider-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #6a6a6a;
+}
+
+.rest-time {
+  width: 100%;
+}
+
+.rest-status {
+  min-height: 20px;
+  font-size: 14px;
+  color: #8a8a8a;
+}
+
+.rest-status.error {
+  color: #e5736f;
+}
+
+.rest-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.rest-button {
+  flex: 1;
+  height: 42px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+}
+
+.rest-button.primary {
+  color: #000;
+  background: #f2f2f2;
+  border: 1px solid #f2f2f2;
+}
+
+.rest-button.primary:hover:not(:disabled) {
+  background: #fff;
+}
+
+.rest-button.secondary {
+  color: #f2f2f2;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.rest-button.secondary:hover {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.rest-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.rest-button:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.6);
+  outline-offset: 2px;
+}
