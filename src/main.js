@@ -24,6 +24,7 @@ import { createCampfire, updateCampfire } from "./campfire.js";
 import { createCampsite } from "./campsite.js";
 import { updateClothesline } from "./clothesline.js";
 import { SeasonalFoliage } from "./foliage.js";
+import { InteractionSystem } from "./interactions.js";
 
 const MOUSE_SENSITIVITY = 0.002;
 const CAMERA_MOVE_SPEED = 5; // Units per second
@@ -111,6 +112,10 @@ function keyboardInput() {
     // Toggle flashlight on/off
     if (event.key.toLocaleLowerCase() === "f")
       flashlight.visible = !flashlight.visible;
+    // Interact with the targeted object
+    if (event.key.toLowerCase() === "e" && !event.repeat && controls.isLocked) {
+      interactions.interact();
+    }
   });
 
   // Handle keyup events to stop movement
@@ -291,11 +296,9 @@ scene.add(campfire);
 const campsite = createCampsite(terrain);
 scene.add(campsite);
 
-console.log("Campfire collider:", campfire.userData.collider);
+// Initialize campsite interactions
+const interactions = new InteractionSystem(camera, [campsite, campfire]);
 
-campsite.children.forEach((object) => {
-  console.log("Seating collider:", object.userData.collider);
-});
 const temperature = new Temperature();
 const weather = new Weather(temperature);
 
@@ -347,6 +350,14 @@ function animate() {
   calendarDisplay.update();
   temperatureDisplay.update();
   snow.update();
+
+  // Check for interactable objects
+  if (controls.isLocked) {
+    interactions.update();
+  } else {
+    interactions.prompt.style.display = "none";
+  }
+
   renderer.render(scene, camera);
 }
 

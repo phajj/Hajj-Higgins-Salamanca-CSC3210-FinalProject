@@ -334,6 +334,29 @@ function createLantern() {
   lantern.userData.glowMaterial = glowMaterial;
   lantern.userData.isOn = true;
 
+  // Lantern interaction
+  lantern.userData.interactable = true;
+  lantern.userData.interactionText = "Turn off lantern";
+
+  lantern.userData.interact = () => {
+    // Toggle the lantern's state
+    lantern.userData.isOn = !lantern.userData.isOn;
+
+    const isOn = lantern.userData.isOn;
+
+    // Toggle the point light
+    light.visible = isOn;
+
+    // Toggle the glowing material
+    glowMaterial.emissiveIntensity = isOn ? 2 : 0;
+    glowMaterial.color.setHex(isOn ? 0xffdd99 : 0x777777);
+
+    // Update the interaction prompt
+    lantern.userData.interactionText = isOn
+      ? "Turn off lantern"
+      : "Turn on lantern";
+  };
+
   // Enable shadows on the metal components
   lantern.traverse((child) => {
     if (child.isMesh && child !== glow) {
