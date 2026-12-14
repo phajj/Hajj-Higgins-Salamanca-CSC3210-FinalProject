@@ -1,0 +1,58 @@
+<!--
+  Rest feature markup, added to the page by markup.js.
+  Styles are in style.css. Behavior is in prompt.js and menu.js.
+
+  (by Claude Code)
+-->
+
+<!-- "Press E to rest", shown below the dot cursor when looking at the campfire up close -->
+<div class="rest-prompt" id="rest-prompt">Press E to rest</div>
+
+<!-- Black screen with the "Rest until" card, opened with e -->
+<div class="rest-overlay" id="rest-menu">
+  <div class="rest-card" role="dialog" aria-labelledby="rest-title">
+    <h2 class="rest-title" id="rest-title">Rest until</h2>
+
+    <div class="rest-section">
+      <span class="rest-label">Date</span>
+      <div class="rest-date">
+        <input class="rest-date-part" data-part="month" inputmode="numeric" maxlength="2" placeholder="MM" aria-label="Month" />
+        <span class="rest-date-separator">/</span>
+        <input class="rest-date-part" data-part="day" inputmode="numeric" maxlength="2" placeholder="DD" aria-label="Day" />
+        <span class="rest-date-separator">/</span>
+        <input class="rest-date-part year" data-part="year" inputmode="numeric" maxlength="4" placeholder="YYYY" aria-label="Year" />
+        <span class="rest-weekday" data-weekday></span>
+      </div>
+      <input class="rest-slider" data-slider type="range" min="0" step="1" aria-label="Day of the year" />
+      <div class="rest-slider-ends"><span>Jan 1</span><span>Dec 31</span></div>
+    </div>
+
+    <div class="rest-section">
+      <span class="rest-label">Time</span>
+      <input class="rest-time" data-time type="time" step="60" />
+    </div>
+
+    <div class="rest-status" data-status></div>
+
+    <div class="rest-buttons">
+      <button class="rest-button secondary" data-cancel>Cancel</button>
+      <button class="rest-button primary" data-rest>Rest</button>
+    </div>
+  </div>
+
+  <!-- Loading bar shown while time passes after pressing Rest -->
+  <div class="rest-progress" data-progress>
+    <div class="rest-progress-title" data-progress-title>Resting</div>
+    <div class="rest-progress-track">
+      <div class="rest-progress-fill" data-progress-fill></div>
+      <!--
+        The head that moves along the bar as it fills. To use a different picture, change src below.
+        Without a picture it's a white dot.
+      -->
+      <div class="rest-progress-head" data-progress-head>
+        <img src="./src/textures/stuetzle.webp" alt="" data-progress-head-image />
+      </div>
+    </div>
+    <div class="rest-progress-date" data-progress-date></div>
+  </div>
+</div>

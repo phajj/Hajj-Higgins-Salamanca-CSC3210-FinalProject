@@ -18,6 +18,7 @@ import {
   moveArms,
   moveLegs,
   resetLimbs,
+  plantFeet,
 } from "./playerBody.js";
 import { CAMPSITE } from "./config.js";
 import { createCampfire, updateCampfire } from "./campfire.js";
@@ -25,6 +26,8 @@ import { createCampsite } from "./campsite.js";
 import { updateClothesline } from "./clothesline.js";
 import { SeasonalFoliage } from "./foliage.js";
 import { InteractionSystem } from "./interactions.js";
+import { RestPrompt } from "./rest/prompt.js";
+import { RestMenu } from "./rest/menu.js";
 
 const MOUSE_SENSITIVITY = 0.002;
 const CAMERA_MOVE_SPEED = 5; // Units per second
@@ -104,11 +107,14 @@ camera.add(listener);
  * Handles keyboard input for perspectiveCamera movement:
  * w a s d
  * f toggles flashlight on/off
+ * e rests at the campfire (when the rest prompt shows)
  * (copied from Project 2)
  */
 function keyboardInput() {
   // Handle keydown events to start movement
   window.addEventListener("keydown", (event) => {
+    // Typing in the rest menu shouldn't move the player or toggle the flashlight
+    if (restMenu.isOpen) return;
     if (event.key.toLocaleLowerCase() === "w") wPresssed = true;
     if (event.key.toLocaleLowerCase() === "a") aPresssed = true;
     if (event.key.toLocaleLowerCase() === "s") sPresssed = true;
@@ -124,6 +130,9 @@ function keyboardInput() {
     if (event.key.toLowerCase() === "r" && !event.repeat && controls.isLocked) {
       interactions.secondaryInteract();
     }
+    // Rest at the campfire
+    if (event.key.toLocaleLowerCase() === "e" && restPrompt.visible)
+      restMenu.open();
   });
 
   // Handle keyup events to stop movement
@@ -194,6 +203,8 @@ function updateMovement(deltaTime) {
   // Keep the shadow body standing on the ground under the camera, facing where the camera looks (assisted by Claude Code)
   playerBody.position.set(camera.position.x, groundHeight(), camera.position.z);
   playerBody.rotation.y = camera.rotation.y;
+  // Stretch each leg down to the ground under its own foot (matters on slopes)
+  plantFeet((x, z) => terrain.heightAt(x, z));
 }
 
 // True if (x, z) is within TREE_COLLISION_RADIUS of any tree
@@ -336,6 +347,12 @@ const hud = createHud();
 const calendarDisplay = new CalendarDisplay(hud);
 const temperatureDisplay = new TemperatureDisplay(hud, temperature);
 
+// "Press E to rest" when standing at the campfire and looking at it
+const restPrompt = new RestPrompt(campfire);
+
+// Black screen with a date slider and time picker to rest until (opened with e)
+const restMenu = new RestMenu(controls);
+
 // Measures the time between frames so movement and the sun run at the same speed at any frame rate
 const clock = new THREE.Clock();
 
@@ -345,8 +362,11 @@ const clock = new THREE.Clock();
 function animate() {
   // Seconds since the last frame, clamped so a long pause doesn't teleport the camera
   const delta = Math.min(clock.getDelta(), MAX_DELTA_TIME);
-  advanceTime(delta);
-  updateMovement(delta);
+  // The clock and the player pause while the rest menu is open
+  if (!restMenu.isOpen) {
+    advanceTime(delta);
+    updateMovement(delta);
+  }
   updateCampfire(campfire, delta);
   // After the player moves, so the towels are pushed from where the player is this frame
   updateClothesline(campsite.userData.clothesline, delta, playerBody.position);
@@ -357,6 +377,7 @@ function animate() {
   sky.updateFog(scene.fog);
   calendarDisplay.update();
   temperatureDisplay.update();
+  if (!restMenu.isOpen) restPrompt.update(camera);
   snow.update();
 
   // Check for interactable objects

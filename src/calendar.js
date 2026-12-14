@@ -11,11 +11,28 @@ const MILLISECONDS_PER_DAY = 24 * MILLISECONDS_PER_HOUR;
 const MONTHS_PER_YEAR = 12;
 const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]; // February has 29 in leap years
 const FEBRUARY = 1;
-const START_TIME = Date.UTC(2026, 0, 1, 6, 0); // January 1st, 2026 at 6:00 AM
+const START_TIME = getRealWorldTime(); 
 
 let timeSpeed = 10; // In game minutes per real second
 let currentTime = START_TIME;
 let subscribers = [];
+
+/**
+ * Get the player's real world date and time, as the in game clock's time (UTC)
+ *
+ * @returns {number} The local date and time in milliseconds (UTC)
+ */
+function getRealWorldTime() {
+    const now = new Date();
+    return Date.UTC(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+        now.getHours(),
+        now.getMinutes(),
+        now.getSeconds(),
+    );
+}
 
 /**
  * Register a callback to run at the start of every in game hour.

@@ -18,8 +18,9 @@ const OVERHEAD_COLOR = new THREE.Color(SUN_COLOR);
 const LIGHT_INTENSITY = 2; // Full brightness, once the sun is high enough
 const WHITE_ALTITUDE = 20; // Degrees up where the sun is fully white (below Boston's lowest noon sun, 24°)
 const FULL_BRIGHTNESS_ALTITUDE = 40; // Degrees up where the light reaches full brightness
-const SHADOW_EXTENT = 210; // How far from the player shadows reach, a bit past the camera's view distance of 200
-const SHADOW_MAP_SIZE = 4096; // Shadow texture resolution (higher = sharper shadows over the big area)
+const SHADOW_EXTENT = 80; // How far from the player shadows reach (past this the fog hides them)
+const SHADOW_MAP_SIZE = 4096; // Shadow texture resolution (higher = sharper shadows)
+const SHADOW_TEXEL_SIZE = (2 * SHADOW_EXTENT) / SHADOW_MAP_SIZE; // World units covered by one shadow pixel
 const PIVOT_FORWARD = new THREE.Vector3(0, 0, -1); // Where the sun sits on its pivot
 const AXIAL_TILT_DEGREES = 23.44; // Earth's tilt
 const DAYS_AFTER_WINTER_SOLSTICE = 10; // Jan 1st is ~10 days after the December solstice
@@ -134,9 +135,6 @@ export class Sun {
    * @param {THREE.Vector3} playerPosition: where the player is
    */
   update(playerPosition = this.pivot.position) {
-    this.pivot.position.copy(playerPosition);
-    this.light.target.position.copy(playerPosition);
-
     const date = getCurrentDate();
     const declination = sunDeclination(getDayOfYear(date), getDaysInYear(date));
     const hour = hourAngle(getHourOfDay(date));
@@ -146,6 +144,7 @@ export class Sun {
     ({ sunrise: this.sunrise, sunset: this.sunset } = sunriseSunset(declination));
 
     this.pivot.quaternion.setFromUnitVectors(PIVOT_FORWARD, this.direction);
+    followPlayer(this.pivot, this.light, playerPosition, this.direction);
     this._updateColor();
   }
 
@@ -161,7 +160,7 @@ export class Sun {
 
     const brightness = THREE.MathUtils.smoothstep(this.altitude, 0, FULL_BRIGHTNESS_ALTITUDE);
     this.light.intensity = LIGHT_INTENSITY * brightness;
-    // Below the horizon the sun's light is off and the moon's light turns on
+    // Below the horizon the sun's light is off and its shadows fade in with its brightness as it rises
     this.light.castShadow = this.altitude > 0;
   }
 }
@@ -180,4 +179,37 @@ export function castTerrainShadows(light) {
   shadowCamera.near = 1;
   shadowCamera.far = ORBIT_RADIUS + SHADOW_EXTENT;
   light.shadow.bias = -0.0005; // Stops surfaces from shadowing themselves in stripes
+  light.shadow.normalBias = 0.03; // Same, for surfaces the light hits at a low angle (assisted by Claude Code)
+}
+
+// Reused every frame by followPlayer()
+const shadowRotation = new THREE.Matrix4();
+const shadowRotationInverse = new THREE.Matrix4();
+const shadowCenter = new THREE.Vector3();
+const ORIGIN = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
+
+/**
+ * Centers a light's pivot and shadow on the player, snapped to whole shadow pixels.
+ * Without the snap, the shadow pixels slide across the world as the player walks
+ * and shadow edges flicker. Call after the pivot has been rotated for this frame.
+ * (assisted by Claude Code)
+ * @param {THREE.Group} pivot: the pivot the light sits on
+ * @param {THREE.DirectionalLight} light
+ * @param {THREE.Vector3} playerPosition: where the player is
+ * @param {THREE.Vector3} lightDirection: direction from the player toward the light
+ */
+export function followPlayer(pivot, light, playerPosition, lightDirection) {
+  // Same rotation three.js gives the shadow camera when it looks at the target
+  shadowRotation.lookAt(lightDirection, ORIGIN, UP);
+  shadowRotationInverse.copy(shadowRotation).transpose();
+
+  // Round the player's position across the light's view to whole shadow pixels
+  shadowCenter.copy(playerPosition).applyMatrix4(shadowRotationInverse);
+  shadowCenter.x = Math.round(shadowCenter.x / SHADOW_TEXEL_SIZE) * SHADOW_TEXEL_SIZE;
+  shadowCenter.y = Math.round(shadowCenter.y / SHADOW_TEXEL_SIZE) * SHADOW_TEXEL_SIZE;
+  shadowCenter.applyMatrix4(shadowRotation);
+
+  pivot.position.copy(shadowCenter);
+  light.target.position.copy(shadowCenter);
 }
