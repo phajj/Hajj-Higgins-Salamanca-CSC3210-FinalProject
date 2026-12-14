@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 /**
  * First-person marshmallow roasting.
- *
+ * Assisted by ChatGPT
  * @author Laura Salamanca
  */
 

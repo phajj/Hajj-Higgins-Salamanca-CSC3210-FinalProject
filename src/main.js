@@ -28,8 +28,8 @@ import { SeasonalFoliage } from "./foliage.js";
 import { InteractionSystem } from "./interactions.js";
 import { RestPrompt } from "./rest/prompt.js";
 import { RestMenu } from "./rest/menu.js";
-//import { updateMarshmallowStick } from "./marshmallow.js";
 import { MarshmallowSystem } from "./marshmallow.js";
+import { SeatingSystem } from "./seating.js";
 
 const MOUSE_SENSITIVITY = 0.002;
 const CAMERA_MOVE_SPEED = 5; // Units per second
@@ -126,7 +126,11 @@ function keyboardInput() {
       flashlight.visible = !flashlight.visible;
     // Interact with the targeted object
     if (event.key.toLowerCase() === "e" && !event.repeat && controls.isLocked) {
-      interactions.interact();
+      if (seating.isSitting) {
+        seating.standUp();
+      } else {
+        interactions.interact();
+      }
     }
     if (event.key.toLowerCase() === "r" && !event.repeat && controls.isLocked) {
       if (marshmallows.heldStick) {
@@ -161,6 +165,22 @@ const movement = new THREE.Vector3();
  * @param {number} deltaTime Seconds since the last frame
  */
 function updateMovement(deltaTime) {
+  // Disable walking and bobbing while seated
+  if (seating.isSitting) {
+    activeBobbingTime = 0;
+    resetLimbs(deltaTime);
+
+    playerBody.position.set(
+      camera.position.x,
+      groundHeight(),
+      camera.position.z,
+    );
+
+    playerBody.rotation.y = camera.rotation.y;
+
+    return;
+  }
+
   // Use the camera's view and horizontal axes so WASD follows its orientation
   camera.getWorldDirection(forward);
   // Flatten camera on the ground terrain
@@ -320,6 +340,8 @@ scene.add(campfire);
 const campsite = createCampsite(terrain, listener);
 scene.add(campsite);
 
+const seating = new SeatingSystem(camera, campsite, campfire);
+
 // First-person marshmallow roasting
 const marshmallows = new MarshmallowSystem(
   camera,
@@ -395,9 +417,14 @@ function animate() {
   if (!restMenu.isOpen) restPrompt.update(camera);
   snow.update();
 
-  // Check for interactable objects
   if (controls.isLocked) {
-    interactions.update();
+    if (seating.isSitting) {
+      interactions.prompt.textContent = "[E] Stand up";
+
+      interactions.prompt.style.display = "block";
+    } else {
+      interactions.update();
+    }
   } else {
     interactions.prompt.style.display = "none";
   }

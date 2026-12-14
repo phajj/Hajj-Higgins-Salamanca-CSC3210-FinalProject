@@ -9,7 +9,7 @@ const PLAYLIST = [
 
 /**
  * Creates an interactable camping radio.
- *
+ * Assisted by ChatGPT
  * @author Laura Salamanca
  */
 

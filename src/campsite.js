@@ -63,6 +63,9 @@ function createLogBench(materials) {
     halfLength: BENCH_LENGTH / 2,
   };
 
+  bench.userData.isSeat = true;
+  bench.userData.seatHeight = BENCH_RADIUS;
+
   return bench;
 }
 
@@ -89,6 +92,9 @@ function createStump(materials) {
     type: "circle",
     radius: STUMP_RADIUS * 1.15,
   };
+
+  stump.userData.isSeat = true;
+  stump.userData.seatHeight = STUMP_HEIGHT / 2;
 
   return stump;
 }
@@ -513,6 +519,7 @@ export function createCampsite(terrain, listener) {
 
   // Tree stump for the radio
   const radioStump = createStump(materials);
+  radioStump.userData.isSeat = false;
 
   radioStump.position.set(-6.5, STUMP_HEIGHT / 2, -2);
 
