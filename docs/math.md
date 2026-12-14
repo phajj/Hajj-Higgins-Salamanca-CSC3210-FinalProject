@@ -208,10 +208,11 @@ surface amount = t² × (3 - 2t)
 
 | Surface | start | full |
 | --- | --- | --- |
-| Ground and objects | 0.4 | 0.8 |
+| Ground | 0.4 | 0.8 |
 | Trees | 0.1 | 0.5 |
+| Camp (tents, logs, stumps, table, lanterns, radio, clothesline sticks) | 0.2 | 0.55 |
 
-Trees start lower because their branches are thin and steep. The top of a branch 30° from vertical only has an `up` of 0.5.
+Trees start lower because their branches are thin and steep. The top of a branch 30° from vertical only has an `up` of 0.5. The camp starts low enough to fully cover the tent roofs, which slope about 56° and have an `up` of about 0.56. The campfire and the clothesline towels never hold snow.
 
 **3. Color**: the surface's own color blended toward white, before lighting (snow color is a slightly blue white).
 

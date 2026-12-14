@@ -139,6 +139,8 @@ export function createClothesline(materials) {
     // Fold the towel over the line stick's axis, where it should hang along the line
     const foldCenter = new THREE.Vector3(towelPlacement.x, LINE_HEIGHT, 0);
     const towel = createTowel(towelPlacement.color, windSeed, foldCenter);
+    // The towels flap in the wind, so snow doesn't settle on them
+    towel.mesh.userData.holdsSnow = false;
 
     clothesline.add(towel.mesh);
     towels.push(towel);

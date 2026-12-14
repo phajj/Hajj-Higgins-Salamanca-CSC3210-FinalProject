@@ -6,7 +6,7 @@ import { populateForest } from "./forest.js";
 import { Sun } from "./sun.js";
 import { Moon } from "./moon.js";
 import { Sky } from "./sky.js";
-import { Snow, TREE_SNOW_FACING } from "./snow.js";
+import { Snow, TREE_SNOW_FACING, CAMP_SNOW_FACING } from "./snow.js";
 import { Precipitation } from "./precipitation.js";
 import { advanceTime, getCurrentDate, subscribe } from "./calendar.js";
 import { Temperature } from "./temperature.js";
@@ -333,6 +333,14 @@ subscribe(({ date }) => {
   seasonalFoliage.update(date);
 });
 
+const temperature = new Temperature();
+const weather = new Weather(temperature);
+
+// Snow settles on the ground and trees in cold weather
+const snow = new Snow(weather);
+snow.addTo(terrain.mesh);
+snow.addTo(forest.trees, TREE_SNOW_FACING);
+
 // Add campfire
 const campfire = createCampfire(terrain);
 scene.add(campfire);
@@ -340,6 +348,13 @@ scene.add(campfire);
 // Add campsite seating
 const campsite = createCampsite(terrain, listener);
 scene.add(campsite);
+
+/*
+ * Snow settles on the camp too, but not on the campfire, whose heat would melt it.
+ * Added before the marshmallow sticks are laid on the table, so the stick the player holds stays clear.
+ * (assisted by Claude Code)
+ */
+snow.addTo(campsite, CAMP_SNOW_FACING);
 
 const seating = new SeatingSystem(camera, campsite, campfire);
 
@@ -352,14 +367,6 @@ const marshmallows = new MarshmallowSystem(
 
 // Initialize campsite interactions
 const interactions = new InteractionSystem(camera, [campsite, campfire]);
-
-const temperature = new Temperature();
-const weather = new Weather(temperature);
-
-// Snow settles on the ground and trees in cold weather
-const snow = new Snow(weather);
-snow.addTo(terrain.mesh);
-snow.addTo(forest.trees, TREE_SNOW_FACING);
 
 // Snowflakes and raindrops fall around the player during storms
 const precipitation = new Precipitation(terrain, weather);
