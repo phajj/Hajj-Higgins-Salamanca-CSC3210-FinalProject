@@ -15,6 +15,7 @@ import "./markup.js";
 
 const FADE_SECONDS = 1; // Matches the overlay transition in style.css
 const DEFAULT_WAKE_TIME = "08:00";
+const REST_SECONDS = 2.5; // How long the loading bar takes to fill while time passes
 const MILLISECONDS_PER_MINUTE = 60 * 1000;
 const MILLISECONDS_PER_HOUR = 60 * MILLISECONDS_PER_MINUTE;
 const MILLISECONDS_PER_DAY = 24 * MILLISECONDS_PER_HOUR;
@@ -41,6 +42,16 @@ export class RestMenu {
     this.timeInput = find("[data-time]");
     this.status = find("[data-status]");
     this.restButton = find("[data-rest]");
+    this.progress = find("[data-progress]");
+    this.progressTitle = find("[data-progress-title]");
+    this.progressDate = find("[data-progress-date]");
+
+    // Use the picture as the loading bar's head if it loads, otherwise keep the white dot (assisted by Claude Code)
+    const head = find("[data-progress-head]");
+    const headImage = find("[data-progress-head-image]");
+    const showHeadImage = () => head.classList.add("has-image");
+    if (headImage.complete && headImage.naturalWidth > 0) showHeadImage();
+    else headImage.addEventListener("load", showHeadImage);
 
     this.slider.addEventListener("input", () => {
       // The slider is the day of the year (0 is Jan 1) in the year being shown
@@ -64,6 +75,7 @@ export class RestMenu {
 
     // Enter rests (buttons handle their own Enter as a click)
     this.overlay.addEventListener("keydown", (event) => {
+      if (this.resting) return; // No keys while the loading bar fills
       const onButton = event.target.tagName === "BUTTON";
       if (event.key === "Enter" && !onButton && !this.restButton.disabled) this.close(true);
       // Exit with esc key
@@ -98,27 +110,85 @@ export class RestMenu {
   }
 
   /**
-   * Hide the picker, jump the clock if resting, and fade back into the world.
+   * Hide the picker and fade back into the world, after running the clock to the chosen time if resting.
    *
-   * @param {boolean} rest True to jump to the chosen date and time, false to cancel
+   * @param {boolean} rest True to rest until the chosen date and time, false to cancel
    */
   close(rest) {
-    if (rest) {
-      const target = this.getTargetDate();
-      if (target === null) return;
-      setCurrentDate(target);
-    }
+    if (this.resting) return;
+    const target = rest ? this.getTargetDate() : null;
+    if (rest && target === null) return;
 
+    // Called from a click or key press, which browsers require before locking the pointer
+    this.controls.lock();
     clearTimeout(this.fadeTimer);
     this.card.classList.remove("shown");
+
+    if (rest) this.passTime(target);
+    else this.fadeBackIn();
+  }
+
+  /**
+   * Run the clock from now to the target while the loading bar fills, then fade back in.
+   * The sun, moon, foliage, and snow follow along as the hours pass.
+   *
+   * (assisted by Claude Code)
+   * @param {Date} target 
+   */
+  passTime(target) {
+    this.resting = true;
+    const startTime = getCurrentDate().getTime();
+    const change = target.getTime() - startTime;
+    this.progressTitle.textContent = change > 0 ? "Resting" : "Going back";
+    this.setProgress(0, startTime);
+    this.progress.classList.add("shown");
+
+    const startedAt = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - startedAt) / (REST_SECONDS * 1000));
+      // Ease in and out so the bar starts and finishes gently
+      const eased = t * t * (3 - 2 * t);
+      const time = startTime + change * eased;
+      setCurrentDate(new Date(time));
+      this.setProgress(eased, time);
+
+      if (t < 1) {
+        requestAnimationFrame(step);
+      } else {
+        setCurrentDate(target);
+        this.progress.classList.remove("shown");
+        this.resting = false;
+        this.fadeBackIn();
+      }
+    };
+    requestAnimationFrame(step);
+  }
+
+  /**
+   * Move the loading bar and show the date being passed.
+   *
+   * @param {number} amount How full the bar is, from 0 to 1
+   * @param {number} time The in game time to show, in milliseconds
+   */
+  setProgress(amount, time) {
+    this.progress.style.setProperty("--progress", `${amount * 100}%`);
+    this.progressDate.textContent = new Date(time).toLocaleString("en-US", {
+      timeZone: "UTC",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  }
+
+  // Fade the black screen away, back into the world
+  fadeBackIn() {
     this.overlay.style.opacity = "0";
     this.fadeTimer = setTimeout(() => {
       this.overlay.style.display = "none";
       this.isOpen = false;
     }, FADE_SECONDS * 1000);
-
-    // Called from a click or key press, which browsers require before locking the pointer
-    this.controls.lock();
   }
 
   // Show the selected day in the MM DD YYYY fields

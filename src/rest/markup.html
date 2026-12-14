@@ -39,4 +39,20 @@
       <button class="rest-button primary" data-rest>Rest</button>
     </div>
   </div>
+
+  <!-- Loading bar shown while time passes after pressing Rest -->
+  <div class="rest-progress" data-progress>
+    <div class="rest-progress-title" data-progress-title>Resting</div>
+    <div class="rest-progress-track">
+      <div class="rest-progress-fill" data-progress-fill></div>
+      <!--
+        The head that moves along the bar as it fills. To use a different picture, change src below.
+        Without a picture it's a white dot.
+      -->
+      <div class="rest-progress-head" data-progress-head>
+        <img src="./src/textures/stuetzle.webp" alt="" data-progress-head-image />
+      </div>
+    </div>
+    <div class="rest-progress-date" data-progress-date></div>
+  </div>
 </div>

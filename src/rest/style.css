@@ -236,3 +236,87 @@
   outline: 2px solid rgba(255, 255, 255, 0.6);
   outline-offset: 2px;
 }
+
+/* Loading bar shown while time passes after pressing Rest */
+.rest-progress {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(360px, calc(100vw - 64px));
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s, visibility 0.3s;
+}
+
+.rest-progress.shown {
+  opacity: 1;
+  visibility: visible;
+}
+
+.rest-progress-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8a8a8a;
+  text-align: center;
+}
+
+.rest-progress-track {
+  position: relative;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* --progress (0% to 100%) is set in menu.js */
+.rest-progress-fill {
+  height: 100%;
+  width: var(--progress, 0%);
+  border-radius: 2px;
+  background: #f2f2f2;
+}
+
+/* The head sits centered on the end of the fill */
+.rest-progress-head {
+  position: absolute;
+  top: 50%;
+  left: var(--progress, 0%);
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #fff; /* White dot until a picture loads */
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.12);
+}
+
+.rest-progress-head img {
+  display: none;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover; /* Fill the circle, cropping the edges of the picture */
+  object-position: 50% 35%; /* Keep the face centered in a portrait photo */
+}
+
+/* A picture was found: show it bigger, in place of the dot */
+.rest-progress-head.has-image {
+  width: 40px;
+  height: 40px;
+  background: none;
+  box-shadow: 0 0 0 2px #f2f2f2; /* Thin white ring around the picture */
+}
+
+.rest-progress-head.has-image img {
+  display: block;
+}
+
+.rest-progress-date {
+  font-size: 15px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
