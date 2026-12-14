@@ -103,4 +103,16 @@ export class InteractionSystem {
       this.update();
     }
   }
+
+  /**
+   * Performs an object's secondary interaction.
+   */
+  secondaryInteract() {
+    this.update();
+
+    if (this.target?.userData.secondaryInteract) {
+      this.target.userData.secondaryInteract();
+      this.update();
+    }
+  }
 }

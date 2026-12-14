@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { CAMPSITE } from "./config.js";
 import { createTexturedMaterial } from "./materials.js";
 import { createClothesline } from "./clothesline.js";
+import { createRadio } from "./radio.js";
 
 /**
  * Campsite seating and decorations
@@ -372,9 +373,10 @@ function createLantern() {
  * Creates and positions seating around the campfire.
  *
  * @param {Terrain} terrain - The ground to place seating on
+ * @param {THREE.AudioListener} listener - Audio listener for sounds
  * @returns {THREE.Group} A group containing campsite objects
  */
-export function createCampsite(terrain) {
+export function createCampsite(terrain, listener) {
   const campsite = new THREE.Group();
 
   // Reuse existing textures
@@ -462,6 +464,29 @@ export function createCampsite(terrain) {
 
   // Kept so the render loop can advance the towels' cloth simulation
   campsite.userData.clothesline = clothesline;
+
+  // Tree stump for the radio
+  const radioStump = createStump(materials);
+
+  radioStump.position.set(-5, STUMP_HEIGHT / 2, 0);
+
+  // Make the stump slightly wider to support the radio
+  radioStump.scale.set(1.4, 1, 1.4);
+
+  // Adjust the collision radius to match the new size
+  radioStump.userData.collider.radius = STUMP_RADIUS * 1.15 * 1.4;
+
+  campsite.add(radioStump);
+
+  // Camping radio on tree stump
+  const radio = createRadio(listener);
+
+  radio.position.set(-5, STUMP_HEIGHT, 0);
+
+  // Rotate the radio to face the campfire
+  radio.rotation.y = Math.PI / 2;
+
+  campsite.add(radio);
 
   // Position the campsite group at the clearing center
   campsite.position.set(

@@ -96,6 +96,10 @@ const dotMesh = new THREE.Mesh(dotCursor, dotMaterial);
 dotMesh.position.set(0, 0, -1);
 camera.add(dotMesh);
 
+// Audio listener for positional sound
+const listener = new THREE.AudioListener();
+camera.add(listener);
+
 /**
  * Handles keyboard input for perspectiveCamera movement:
  * w a s d
@@ -115,6 +119,10 @@ function keyboardInput() {
     // Interact with the targeted object
     if (event.key.toLowerCase() === "e" && !event.repeat && controls.isLocked) {
       interactions.interact();
+    }
+    // Secondary object interaction
+    if (event.key.toLowerCase() === "r" && !event.repeat && controls.isLocked) {
+      interactions.secondaryInteract();
     }
   });
 
@@ -293,7 +301,7 @@ const campfire = createCampfire(terrain);
 scene.add(campfire);
 
 // Add campsite seating
-const campsite = createCampsite(terrain);
+const campsite = createCampsite(terrain, listener);
 scene.add(campsite);
 
 // Initialize campsite interactions
