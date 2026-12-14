@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { LATITUDE_DEGREES } from "./config.js";
 import { getCurrentDate, getDayOfYear, getDaysInYear, getHourOfDay } from "./calendar.js";
-import { ORBIT_RADIUS, castTerrainShadows, hourAngle, sunAltitude, sunDeclination, sunDirection } from "./sun.js";
+import { ORBIT_RADIUS, castTerrainShadows, followPlayer, hourAngle, sunAltitude, sunDeclination, sunDirection } from "./sun.js";
 
 /**
  * The moon: a sphere with a cool blue directional light, its phase set by the real lunar cycle.
@@ -15,6 +15,7 @@ const MOON_COLOR = 0xc8ccd4;
 const LIGHT_COLOR = 0x8fa8ff;
 const MAX_LIGHT_INTENSITY = 0.4;
 const FULL_BRIGHTNESS_ALTITUDE = 40; // Degrees up where the light reaches full brightness (same as the sun)
+const SHADOW_FADE_SUN_ALTITUDE = 10; // Degrees the sun is up when moon shadows have fully faded out
 const PIVOT_FORWARD = new THREE.Vector3(0, 0, -1); // Where the moon sits on its pivot
 const HOURS_PER_DAY = 24;
 const MILLISECONDS_PER_DAY = HOURS_PER_DAY * 60 * 60 * 1000;
@@ -104,9 +105,6 @@ export class Moon {
    * @param {import("./sun.js").Sun} sun: to know when the sun is down
    */
   update(playerPosition, sun) {
-    this.pivot.position.copy(playerPosition);
-    this.light.target.position.copy(playerPosition);
-
     const date = getCurrentDate();
     const phase = moonPhase(date);
     this.material.uniforms.phase.value = phase;
@@ -114,13 +112,18 @@ export class Moon {
     // Where the sun was phase × 24 hours ago (See docs/math.md)
     const declination = sunDeclination(getDayOfYear(date), getDaysInYear(date));
     const hour = hourAngle(getHourOfDay(date) - phase * HOURS_PER_DAY);
-    this.pivot.quaternion.setFromUnitVectors(PIVOT_FORWARD, sunDirection(declination, hour));
+    const direction = sunDirection(declination, hour);
+    this.pivot.quaternion.setFromUnitVectors(PIVOT_FORWARD, direction);
+    followPlayer(this.pivot, this.light, playerPosition, direction);
 
     // Brightness = maximum × lit fraction × how high the moon is (See docs/math.md)
     const litFraction = (1 - Math.cos(2 * Math.PI * phase)) / 2;
     const height = THREE.MathUtils.smoothstep(sunAltitude(declination, hour), 0, FULL_BRIGHTNESS_ALTITUDE);
     this.light.intensity = MAX_LIGHT_INTENSITY * litFraction * height;
-    // Only one light casts shadows at a time
-    this.light.castShadow = sun.altitude <= 0;
+    // Moon shadows fade out as the sun rises (and back in as it sets)
+    const shadowStrength = 1 - THREE.MathUtils.smoothstep(sun.altitude, 0, SHADOW_FADE_SUN_ALTITUDE);
+    this.light.shadow.intensity = shadowStrength;
+    // Skip the shadow map when it can't be seen
+    this.light.castShadow = shadowStrength > 0 && this.light.intensity > 0;
   }
 }

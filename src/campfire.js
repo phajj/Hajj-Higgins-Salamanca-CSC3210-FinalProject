@@ -10,7 +10,7 @@ import { worldNoise } from "./noise.js";
  */
 
 const STONE_COUNT = 12;
-const RING_RADIUS = 1.2;
+export const RING_RADIUS = 1.2;
 const STONE_RADIUS = 0.32;
 
 const LOG_RADIUS = 0.15;
