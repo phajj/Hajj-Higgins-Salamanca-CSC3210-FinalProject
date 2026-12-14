@@ -2,7 +2,7 @@
  * World settings shared across modules.
  */
 
-// Where the cabin is on Earth, in degrees. Positive is north of the equator, negative is south.
+// Where the campsite is on Earth, in degrees. Positive is north of the equator, negative is south.
 // Locations:
 // Boston, MA: 42.36
 // Miami, FL: 25.76
