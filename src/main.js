@@ -7,6 +7,7 @@ import { Sun } from "./sun.js";
 import { Moon } from "./moon.js";
 import { Sky } from "./sky.js";
 import { Snow, TREE_SNOW_FACING } from "./snow.js";
+import { Precipitation } from "./precipitation.js";
 import { advanceTime, getCurrentDate, subscribe } from "./calendar.js";
 import { Temperature } from "./temperature.js";
 import { Weather } from "./weather.js";
@@ -360,6 +361,10 @@ const snow = new Snow(weather);
 snow.addTo(terrain.mesh);
 snow.addTo(forest.trees, TREE_SNOW_FACING);
 
+// Snowflakes and raindrops fall around the player during storms
+const precipitation = new Precipitation(terrain, weather);
+scene.add(precipitation.group);
+
 // Add the sun, placed in the sky by the in game clock
 const sun = new Sun();
 scene.add(sun.pivot, sun.light.target);
@@ -416,6 +421,8 @@ function animate() {
   temperatureDisplay.update();
   if (!restMenu.isOpen) restPrompt.update(camera);
   snow.update();
+  // After the player moves, so the storm stays centered on where they are this frame
+  precipitation.update(delta, camera.position);
 
   if (controls.isLocked) {
     if (seating.isSitting) {
