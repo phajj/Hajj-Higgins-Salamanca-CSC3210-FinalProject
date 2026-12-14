@@ -369,6 +369,52 @@ function createLantern() {
   return lantern;
 }
 
+function createMarshmallowTable(woodMaterial) {
+  const table = new THREE.Group();
+
+  const TABLE_WIDTH = 1.6;
+  const TABLE_DEPTH = 0.9;
+  const TABLE_HEIGHT = 0.85;
+
+  // Tabletop
+  const tabletop = new THREE.Mesh(
+    new THREE.BoxGeometry(TABLE_WIDTH, 0.12, TABLE_DEPTH),
+    woodMaterial,
+  );
+
+  tabletop.position.y = TABLE_HEIGHT - 0.06;
+  table.add(tabletop);
+
+  // Four table legs
+  for (const x of [-0.65, 0.65]) {
+    for (const z of [-0.32, 0.32]) {
+      const leg = new THREE.Mesh(
+        new THREE.BoxGeometry(0.12, 0.73, 0.12),
+        woodMaterial,
+      );
+
+      leg.position.set(x, 0.365, z);
+      table.add(leg);
+    }
+  }
+
+  table.traverse((child) => {
+    if (child.isMesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+    }
+  });
+
+  // Collision
+  table.userData.collider = {
+    type: "rectangle",
+    halfWidth: TABLE_WIDTH / 2,
+    halfLength: TABLE_DEPTH / 2,
+  };
+
+  return table;
+}
+
 /**
  * Creates and positions seating around the campfire.
  *
@@ -468,7 +514,7 @@ export function createCampsite(terrain, listener) {
   // Tree stump for the radio
   const radioStump = createStump(materials);
 
-  radioStump.position.set(-5, STUMP_HEIGHT / 2, 0);
+  radioStump.position.set(-6.5, STUMP_HEIGHT / 2, -2);
 
   // Make the stump slightly wider to support the radio
   radioStump.scale.set(1.4, 1, 1.4);
@@ -481,12 +527,21 @@ export function createCampsite(terrain, listener) {
   // Camping radio on tree stump
   const radio = createRadio(listener);
 
-  radio.position.set(-5, STUMP_HEIGHT, 0);
+  radio.position.set(-6.5, STUMP_HEIGHT, -2);
 
   // Rotate the radio to face the campfire
   radio.rotation.y = Math.PI / 2;
 
   campsite.add(radio);
+
+  // Marshmallow supply table
+  const marshmallowTable = createMarshmallowTable(woodMaterial);
+
+  marshmallowTable.position.set(4.5, 0, 3);
+
+  campsite.add(marshmallowTable);
+
+  campsite.userData.marshmallowTable = marshmallowTable;
 
   // Position the campsite group at the clearing center
   campsite.position.set(

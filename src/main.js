@@ -28,6 +28,8 @@ import { SeasonalFoliage } from "./foliage.js";
 import { InteractionSystem } from "./interactions.js";
 import { RestPrompt } from "./rest/prompt.js";
 import { RestMenu } from "./rest/menu.js";
+//import { updateMarshmallowStick } from "./marshmallow.js";
+import { MarshmallowSystem } from "./marshmallow.js";
 
 const MOUSE_SENSITIVITY = 0.002;
 const CAMERA_MOVE_SPEED = 5; // Units per second
@@ -126,9 +128,12 @@ function keyboardInput() {
     if (event.key.toLowerCase() === "e" && !event.repeat && controls.isLocked) {
       interactions.interact();
     }
-    // Secondary object interaction
     if (event.key.toLowerCase() === "r" && !event.repeat && controls.isLocked) {
-      interactions.secondaryInteract();
+      if (marshmallows.heldStick) {
+        marshmallows.replaceMarshmallow();
+      } else {
+        interactions.secondaryInteract();
+      }
     }
     // Rest at the campfire
     if (event.key.toLocaleLowerCase() === "e" && restPrompt.visible)
@@ -315,6 +320,13 @@ scene.add(campfire);
 const campsite = createCampsite(terrain, listener);
 scene.add(campsite);
 
+// First-person marshmallow roasting
+const marshmallows = new MarshmallowSystem(
+  camera,
+  campsite.userData.marshmallowTable,
+  campfire,
+);
+
 // Initialize campsite interactions
 const interactions = new InteractionSystem(camera, [campsite, campfire]);
 
@@ -368,6 +380,9 @@ function animate() {
     updateMovement(delta);
   }
   updateCampfire(campfire, delta);
+
+  marshmallows.update(delta);
+
   // After the player moves, so the towels are pushed from where the player is this frame
   updateClothesline(campsite.userData.clothesline, delta, playerBody.position);
   // After the player moves, so the sky is centered on where they are this frame
