@@ -16,7 +16,7 @@ const CONTROLS = [
   ["T", "Switch between °F and °C"],
   ["H", "Show / hide controls"],
   ["Space", "Pause menu"],
-  ["Esc", "Release the mouse"],
+  ["Esc", "Release the mouse / exit timelapse"],
 ];
 
 export class ControlsHelp {

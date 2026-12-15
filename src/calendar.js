@@ -53,7 +53,16 @@ export function setTimeSpeed(speed) {
 }
 
 /**
- * Get the current in game date 
+ * Get how fast in game time passes.
+ * 
+ * @returns {number} In game minutes per real second.
+ */
+export function getTimeSpeed() {
+    return timeSpeed;
+}
+
+/**
+ * Get the current in game date
  *
  * @returns {Date} A copy of the current in game date.
  */

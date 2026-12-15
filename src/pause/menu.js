@@ -3,7 +3,7 @@ import "./markup.js";
 /**
  * Pause menu, opened and closed with the space bar.
  * While it's open the whole game stands still (main.js skips its updates) and all sound is paused.
- * Options: Resume, Restart (reloads the page), Credits (the team, linked to their GitHubs), and User Manual (a link to docs/userManual.md on GitHub).
+ * Options: Resume, Restart (reloads the page), Timelapse (timelapse.js), Credits (the team, linked to their GitHubs), and User Manual (a link to docs/userManual.md on GitHub).
  *
  * Markup is in markup.html and styles in style.css.
  *
@@ -15,19 +15,25 @@ export class PauseMenu {
   /**
    * @param {PointerLockControls} controls Unlocked while the menu is open so the mouse can use it
    * @param {AudioContext} audioContext Suspended while paused so the radio stops mid-song and picks up where it left off
+   * @param {() => void} onTimelapse Called when the Timelapse button is pressed, after the menu closes
    */
-  constructor(controls, audioContext) {
+  constructor(controls, audioContext, onTimelapse) {
     this.controls = controls;
     this.audioContext = audioContext;
     this.isOpen = false;
-    
+
     this.overlay = document.getElementById("pause-menu");
     const find = (selector) => this.overlay.querySelector(selector);
     this.views = this.overlay.querySelectorAll("[data-view]");
     this.resumeButton = find("[data-resume]");
 
     this.resumeButton.addEventListener("click", () => this.close());
-    find("[data-restart]").addEventListener("click", () => location.reload());    // The Credits button opens its screen; Back returns to the main pause screen
+    find("[data-restart]").addEventListener("click", () => location.reload());
+    find("[data-timelapse]").addEventListener("click", () => {
+      this.close();
+      onTimelapse();
+    });
+    // The Credits button opens its screen; Back returns to the main pause screen
     this.overlay.querySelectorAll("[data-show]").forEach((button) => {
       button.addEventListener("click", () => this.showView(button.dataset.show));
     });

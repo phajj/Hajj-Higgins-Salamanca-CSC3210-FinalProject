@@ -31,6 +31,7 @@ import { InteractionSystem } from "./interactions.js";
 import { RestPrompt } from "./rest/prompt.js";
 import { RestMenu } from "./rest/menu.js";
 import { PauseMenu } from "./pause/menu.js";
+import { Timelapse } from "./timelapse.js";
 import { MarshmallowSystem } from "./marshmallow.js";
 import { SeatingSystem } from "./seating.js";
 
@@ -96,6 +97,8 @@ const controls = new PointerLockControls(camera, renderer.domElement);
 controls.pointerSpeed = MOUSE_SENSITIVITY / 0.002;
 // Lock the pointer when clicked, and unlock when ESC is pressed (default behavior of PointerLockControls) (by Claude Code)
 renderer.domElement.addEventListener("click", () => controls.lock());
+// Esc releases the mouse, which also ends the timelapse (the browser uses that Esc press itself, so the page never sees it)
+controls.addEventListener("unlock", () => timelapse.stop());
 
 // Small dot in center of screen to replace cursor
 const dotCursor = new THREE.CircleGeometry(0.005, 32);
@@ -115,6 +118,7 @@ camera.add(listener);
  * h shows/hides the list of controls
  * e rests at the campfire (when the rest prompt shows)
  * space pauses/resumes the game
+ * esc exits the timelapse
  * (copied from Project 2)
  */
 function keyboardInput() {
@@ -122,6 +126,12 @@ function keyboardInput() {
   window.addEventListener("keydown", (event) => {
     // Typing in the rest menu shouldn't move the player or toggle the flashlight
     if (restMenu.isOpen) return;
+    // No keyboard controls during the timelapse, only looking around with the mouse.
+    // Esc still exits if the mouse wasn't captured (otherwise the unlock listener above handles it)
+    if (timelapse.isActive) {
+      if (event.key === "Escape") timelapse.stop();
+      return;
+    }
     // Pause or resume the whole game
     if (event.code === "Space") {
       event.preventDefault(); // Don't also press a focused menu button
@@ -431,8 +441,11 @@ const restPrompt = new RestPrompt(campfire);
 // Black screen with a date slider and time picker to rest until (opened with e)
 const restMenu = new RestMenu(controls);
 
-// Space bar freezes the whole game and opens Resume, Restart, Credits, and User Manual
-const pauseMenu = new PauseMenu(controls, listener.context);
+// Camera spot over the campsite with time running fast; mouse looks, keyboard can't move (opened from the pause menu, Esc exits)
+const timelapse = new Timelapse(camera, terrain);
+
+// Space bar freezes the whole game and opens Resume, Restart, Timelapse, User Manual, and Credits
+const pauseMenu = new PauseMenu(controls, listener.context, () => timelapse.start());
 
 // Measures the time between frames so movement and the sun run at the same speed at any frame rate
 const clock = new THREE.Clock();
@@ -451,7 +464,8 @@ function animate() {
   // The clock and the player pause while the rest menu is open
   if (!restMenu.isOpen) {
     advanceTime(delta);
-    updateMovement(delta);
+    // The player stays put during the timelapse
+    if (!timelapse.isActive) updateMovement(delta);
   }
   updateCampfire(campfire, delta);
 
@@ -466,7 +480,7 @@ function animate() {
   sky.updateFog(scene.fog);
   calendarDisplay.update();
   temperatureDisplay.update();
-  if (!restMenu.isOpen) restPrompt.update(camera);
+  if (!restMenu.isOpen && !timelapse.isActive) restPrompt.update(camera);
   snow.update();
   // After the player moves, so the storm stays centered on where they are this frame
   precipitation.update(delta, camera.position);
