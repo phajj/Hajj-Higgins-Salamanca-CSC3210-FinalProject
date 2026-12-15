@@ -1,8 +1,8 @@
 {
-  "name": "seasonal-cabin-in-the-woods",
+  "name": "season-and-lunar-simulation",
   "version": "1.0.0",
   "private": true,
-  "description": "CSC 3210 Final Project: Seasonal Cabin in the Woods",
+  "description": "CSC 3210 Final Project: Season and Lunar Simulation",
   "scripts": {
     "start": "serve ."
   },
