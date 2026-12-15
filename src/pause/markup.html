@@ -1,0 +1,55 @@
+<!--
+  Pause menu markup, added to the page by markup.js.
+  Styles are in style.css. Behavior is in menu.js.
+
+  (by Claude Code)
+-->
+
+<!-- Dimmed screen over the frozen world, opened and closed with the space bar -->
+<div class="pause-overlay" id="pause-menu">
+  <div class="pause-card" role="dialog" aria-labelledby="pause-title">
+    <!-- Main pause screen -->
+    <div class="pause-view" data-view="main">
+      <h2 class="pause-title" id="pause-title">Paused</h2>
+      <div class="pause-buttons">
+        <button class="pause-button primary" data-resume>Resume</button>
+        <button class="pause-button" data-restart>Restart</button>
+        <!-- Opens in a new tab so the game keeps its place -->
+        <a
+          class="pause-button"
+          href="https://github.com/phajj/Hajj-Higgins-Salamanca-CSC3210-FinalProject/blob/main/docs/userManual.md"
+          target="_blank"
+          rel="noopener noreferrer"
+          >User Manual</a
+        >
+        <button class="pause-button" data-show="credits">Credits</button>
+      </div>
+      <!-- Hovering over the picture puts the sunglasses on -->
+      <div class="pause-portrait">
+        <img src="./src/textures/stuetzle.webp" alt="" />
+        <img class="pause-sunglasses" src="./src/textures/sunGlasses.png" alt="" />
+      </div>
+      <div class="pause-hint">Press Space to resume</div>
+    </div>
+
+    <!-- Credits screen: the team, each name linking to their GitHub (opens in a new tab so the game keeps its place) -->
+    <div class="pause-view" data-view="credits">
+      <h2 class="pause-title">Credits</h2>
+      <ul class="pause-credits">
+        <li>
+          <a href="https://github.com/phajj" target="_blank" rel="noopener noreferrer">Peter Hajj</a>
+          <span>PM, Sun/Moon Cycle Designer</span>
+        </li>
+        <li>
+          <a href="https://github.com/jhigginsGH" target="_blank" rel="noopener noreferrer">Jackson Higgins</a>
+          <span>Weather System Designer</span>
+        </li>
+        <li>
+          <a href="https://github.com/laursalamanca" target="_blank" rel="noopener noreferrer">Laura Salamanca</a>
+          <span>Campsite + Model Designer</span>
+        </li>
+      </ul>
+      <button class="pause-button" data-back>Back</button>
+    </div>
+  </div>
+</div>

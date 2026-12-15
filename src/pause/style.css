@@ -1,0 +1,186 @@
+/*
+ * Pause menu: the dimmed screen and the card with Resume, Restart, Credits, and User Manual.
+ * Markup is in markup.html. Behavior is in menu.js.
+ *
+ * (by Claude Code)
+ */
+
+/* Dims and blurs the frozen world behind the card */
+.pause-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20; /* Above the HUD, the controls list, and the prompts */
+  display: none;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(3px);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #f2f2f2;
+}
+
+.pause-overlay.shown {
+  display: block;
+}
+
+.pause-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(320px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 28px;
+  background: #101010;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+}
+
+/* Only the current view (main or credits) is shown */
+.pause-view {
+  display: none;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.pause-view.shown {
+  display: flex;
+}
+
+.pause-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-align: center;
+}
+
+/* Team members: name (GitHub link) above their role */
+.pause-credits {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: center;
+}
+
+.pause-credits li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pause-credits a {
+  font-size: 16px;
+  font-weight: 600;
+  color: #f2f2f2;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.3);
+  text-underline-offset: 3px;
+}
+
+.pause-credits a:hover,
+.pause-credits a:focus-visible {
+  text-decoration-color: #f2f2f2;
+  outline: none;
+}
+
+.pause-credits span {
+  font-size: 13px;
+  color: #8a8a8a;
+}
+
+.pause-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pause-button {
+  height: 42px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: #f2f2f2;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* A link (User Manual) that looks like the other buttons */
+a.pause-button {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.pause-button:hover {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.pause-button.primary {
+  color: #000;
+  background: #f2f2f2;
+  border-color: #f2f2f2;
+}
+
+.pause-button.primary:hover {
+  background: #fff;
+}
+
+.pause-button:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.6);
+  outline-offset: 2px;
+}
+
+/* Small picture between the buttons and the hint, in its own shape (width follows the height) */
+.pause-portrait {
+  position: relative; /* The sunglasses are placed over it */
+  align-self: center;
+  line-height: 0; /* No gap under the picture */
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2); /* Faint border, like the buttons */
+}
+
+.pause-portrait img {
+  height: 64px;
+  width: auto;
+}
+
+/* Brighter border on hover, like the buttons */
+.pause-portrait:hover {
+  box-shadow: 0 0 0 2px #f2f2f2;
+}
+
+/*
+ * Sunglasses over the eyes, shown while the cursor is over the picture.
+ * Sizes are fractions of the picture so they stay on the eyes at any size. The sunglasses
+ * image has empty space around the glasses, so it's wider than the glasses themselves.
+ */
+.pause-portrait img.pause-sunglasses {
+  position: absolute;
+  left: 20.2%;
+  top: 16.4%;
+  width: 71.6%;
+  height: auto;
+  /*
+   * Hidden with opacity, not display: none, so the browser draws them ahead of time
+   * and they appear the instant the cursor arrives (no fade)
+   */
+  opacity: 0;
+  image-rendering: pixelated; /* Keep the pixel art sharp */
+}
+
+.pause-portrait:hover img.pause-sunglasses {
+  opacity: 1;
+}
+
+.pause-hint {
+  font-size: 13px;
+  color: #6a6a6a;
+  text-align: center;
+}
