@@ -153,7 +153,7 @@ On top of those building blocks, we added everything to do with the passage of t
 - **Sun:** follows the real sun's path over Boston, so summer days are longer than winter days ([Sun math](math.md#sun)).
 - **Moon:** its phase matches the real moon on any date ([Moon math](math.md#moon)).
 - **Temperature:** changes with the season and time of day, with random warm and cold spells ([Temperature math](math.md#temperature)).
-- **Weather and snow:** rain or snow depending on the temperature, and snow that builds up after cold days and melts when it warms ([Weather math](math.md#weather), [Snow math](math.md#snow)).
+- **Weather and snow:** storms of falling rain or fractal snowflakes depending on the temperature, and snow that builds up on the ground, trees, and campsite after cold days and melts when it warms ([Weather math](math.md#weather), [Snow math](math.md#snow)).
 - **Campsite:** a campfire, benches, stumps, tents, lanterns, a radio, marshmallow roasting, and a clothesline with towels that sway in the wind.
 
 The exact formulas, with sources, are in [Project Math](math.md).
@@ -200,7 +200,22 @@ The exact formulas, with sources, are in [Project Math](math.md).
 
 #### Temperature
 
+#### Weather
+
+Storms roll in about every three days and last anywhere from under an hour to about a day and a half. Whether a storm brings snow or rain depends on the exact temperature (the display in the top left corner rounds it, so at a shown 32°F (0°C) either can fall):
+
+- **At 32°F (0°C) or below**, snowflakes drift down, swaying and tumbling in the wind. Look closely and each flake is a small six-pointed fractal, a [Koch snowflake](https://en.wikipedia.org/wiki/Koch_snowflake).
+- **Above 32°F (0°C)**, rain falls in fast streaks, slanted by the wind.
+
+The snow or rain falls all around you wherever you walk. It builds up over a couple of seconds when a storm starts and thins out when the storm ends, and if the temperature crosses freezing in the middle of a storm, the snow turns into rain or the rain into snow.
+
+The weather is worked out from the date and time alone, so resting to a date always brings that date's weather. Winters are cold enough that most storms bring snow from late November through mid-March. To see rain, rest at the campfire until **April 8, 2027 at 8:00 PM**, during a long rainy spell. The exact rules are in [Weather math](math.md#weather) and [Snowflakes and raindrops](math.md#snowflakes-and-raindrops).
+
 #### Snow
+
+After a few days of freezing weather, snow covers the ground, the trees, and the campsite: the tents, benches, stumps, firewood, table, lanterns, radio, and the clothesline's sticks. Snow settles on surfaces that face up, so the tops of logs and tent roofs turn white while only the steepest banks stay bare. The campfire stays clear because its heat would melt the snow. The towels on the clothesline, which flap in the wind, stay clear too.
+
+Snow on the ground works differently from falling snow. Snow only **falls** at 32°F (0°C) or below, but how much snow **covers the ground** depends on the **average temperature over the last three days**, not the temperature right now. The ground is fully covered when that average is 28°F (−2°C) or colder, bare when it is 36°F (2°C) or warmer, and partly covered in between. So snow already on the ground can last above freezing, even while rain is falling, and melts away only after a few warmer days. See [Design Decisions](#snow-driven-by-a-3-day-average) for why, and [Snow math](math.md#snow) for the details.
 
 ## Walkthrough
 
@@ -223,6 +238,8 @@ The exact formulas, with sources, are in [Project Math](math.md).
 ### Procedural Temperature
 
 ### Snow Driven by a 3-Day Average
+
+Real snow builds up over a cold stretch and doesn't melt the moment one afternoon gets warm. If snow cover followed the temperature right now, the ground would flash white and green every day as the temperature swings between day and night. Instead, snow cover follows the average of 12 temperatures taken 6 hours apart over the last 3 days. Because 6 hours divides evenly into a day, the samples always land at the same four times of day, so the warm afternoons and cold nights cancel out and only the real trend is left.
 
 ### Features Cut from the Original Plan
 
