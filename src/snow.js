@@ -21,6 +21,7 @@ const SNOW_WHITENESS = 0.9; // How much of the light's tint is removed: 0 keeps 
  */
 export const GROUND_SNOW_FACING = { start: 0.4, full: 0.8 }; // Only the steepest banks stay bare
 export const TREE_SNOW_FACING = { start: 0.1, full: 0.5 }; // Low, so steep and thin branches still hold snow
+export const CAMP_SNOW_FACING = { start: 0.2, full: 0.55 }; // Low enough to fully cover the steep tent roofs
 
 const FRAGMENT_DECLARATIONS = /* glsl */ `
 uniform float snowCover;
@@ -61,7 +62,7 @@ export class Snow {
 
   /**
    * Let snow settle on an object and everything inside it. Call it before the object is first drawn.
-   * Objects that share a material also share its snow.
+   * Objects that share a material also share its snow. Meshes with userData.holdsSnow set to false are skipped.
    *
    * @param {THREE.Object3D} object The object to cover, such as a mesh or a group of trees.
    * @param {{ start: number, full: number }} snowFacing How far up a surface must face to hold snow.
@@ -69,6 +70,7 @@ export class Snow {
   addTo(object, snowFacing = GROUND_SNOW_FACING) {
     object.traverse((child) => {
       if (!child.isMesh) return;
+      if (child.userData.holdsSnow === false) return;
       const materials = Array.isArray(child.material) ? child.material : [child.material];
       for (const material of materials) {
         // Only the lit materials this project uses; unlit ones, such as flames, lack the shader code snow hooks into

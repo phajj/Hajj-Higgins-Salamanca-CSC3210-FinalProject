@@ -10,6 +10,7 @@ The math used in the project. Angles are in degrees.
 - [Temperature](#temperature)
 - [Weather](#weather)
 - [Snow](#snow)
+- [Snowflakes and raindrops](#snowflakes-and-raindrops)
 
 ## Calendar
 
@@ -201,10 +202,11 @@ surface amount = t² × (3 - 2t)
 
 | Surface | start | full |
 | --- | --- | --- |
-| Ground and objects | 0.4 | 0.8 |
+| Ground | 0.4 | 0.8 |
 | Trees | 0.1 | 0.5 |
+| Camp (tents, logs, stumps, table, lanterns, radio, clothesline sticks) | 0.2 | 0.55 |
 
-Trees start lower because their branches are thin and steep. The top of a branch 30° from vertical only has an `up` of 0.5.
+Trees start lower because their branches are thin and steep. The top of a branch 30° from vertical only has an `up` of 0.5. The camp starts low enough to fully cover the tent roofs, which slope about 56° and have an `up` of about 0.56. The campfire and the clothesline towels never hold snow.
 
 **3. Color**: the surface's own color blended toward white, before lighting (snow color is a slightly blue white).
 
@@ -219,4 +221,50 @@ color  = own color × (1 - amount) + snow color × amount
 gray       = brightness of the lit color × snow color
 snow light = 2.6 × (0.1 × lit color + 0.9 × gray)
 final      = lit color × (1 - amount) + snow light × amount
+```
+
+## Snowflakes and raindrops
+
+All in [`src/precipitation.js`](../src/precipitation.js). Snowflakes fall while it's [snowing](#weather) and raindrops while it's [raining](#weather).
+
+**Koch snowflake**: each flake is a flat fractal. It starts as a triangle, and each iteration replaces the middle third of every edge with two sides of a smaller triangle pointing outward, so every edge becomes 4 edges. Flakes use 2 iterations.
+
+```
+edges after n iterations = 3 × 4ⁿ   (48 for 2 iterations)
+for each edge from a to b:
+  third = (b - a) / 3
+  new corners = a,  a + third,  a + third + (third turned 60° outward),  a + 2 × third
+```
+
+**The box**: the particles fill a box 40 m across that follows the player, from the ground up to 15 m above it. A particle that leaves one side comes back in on the opposite side, and one that reaches the ground starts over at the top.
+
+```
+wrapped offset = ((offset + 20) mod 40) - 20   (offset is the particle's x or z minus the player's)
+```
+
+**Movement**, each frame:
+
+```
+x += (wind x + sway speed × sin(sway angle)) × seconds
+z += (wind z + sway speed × cos(sway angle)) × seconds
+y -= fall speed × seconds
+sway angle = seconds since start × sway frequency + the particle's own random phase
+```
+
+**Tumble and slant**: each snowflake spins about its own random axis at its own random speed. Raindrops don't spin: each streak is turned from pointing straight up to pointing along the way it falls.
+
+```
+snowflake angle = seconds since start × spin speed   (spin speed is random, from 0 to 3 radians per second)
+raindrop points along (wind x, -fall speed, wind z), made 1 long
+```
+
+| | Count | Fall speed | Wind (x, z) | Sway |
+| --- | --- | --- | --- | --- |
+| Snowflakes | 5000 | 1.2 m/s | (0.5, 0.3) m/s | 0.4 m/s, tumbling |
+| Raindrops | 6000 | 9 m/s | (1.2, 0.6) m/s | none, slanted along their fall |
+
+**Fading**: when a storm starts or stops, the number of particles drawn grows or shrinks over 2 real seconds instead of all at once.
+
+```
+drawn = floor(intensity × count)   (intensity moves toward 1 or 0 by seconds / 2 each frame)
 ```

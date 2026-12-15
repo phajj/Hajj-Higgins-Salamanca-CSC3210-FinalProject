@@ -6,13 +6,15 @@ import { populateForest } from "./forest.js";
 import { Sun } from "./sun.js";
 import { Moon } from "./moon.js";
 import { Sky } from "./sky.js";
-import { Snow, TREE_SNOW_FACING } from "./snow.js";
+import { Snow, TREE_SNOW_FACING, CAMP_SNOW_FACING } from "./snow.js";
+import { Precipitation } from "./precipitation.js";
 import { advanceTime, getCurrentDate, subscribe } from "./calendar.js";
 import { Temperature } from "./temperature.js";
 import { Weather } from "./weather.js";
 import { TemperatureDisplay } from "./temperatureDisplay.js";
 import { CalendarDisplay } from "./calendarDisplay.js";
 import { createHud } from "./hud.js";
+import { ControlsHelp } from "./controlsHelp.js";
 import {
   createPlayerBody,
   moveArms,
@@ -28,6 +30,8 @@ import { SeasonalFoliage } from "./foliage.js";
 import { InteractionSystem } from "./interactions.js";
 import { RestPrompt } from "./rest/prompt.js";
 import { RestMenu } from "./rest/menu.js";
+import { PauseMenu } from "./pause/menu.js";
+import { Timelapse } from "./timelapse.js";
 import { MarshmallowSystem } from "./marshmallow.js";
 import { SeatingSystem } from "./seating.js";
 
@@ -93,6 +97,8 @@ const controls = new PointerLockControls(camera, renderer.domElement);
 controls.pointerSpeed = MOUSE_SENSITIVITY / 0.002;
 // Lock the pointer when clicked, and unlock when ESC is pressed (default behavior of PointerLockControls) (by Claude Code)
 renderer.domElement.addEventListener("click", () => controls.lock());
+// Esc releases the mouse, which also ends the timelapse (the browser uses that Esc press itself, so the page never sees it)
+controls.addEventListener("unlock", () => timelapse.stop());
 
 // Small dot in center of screen to replace cursor
 const dotCursor = new THREE.CircleGeometry(0.005, 32);
@@ -109,7 +115,10 @@ camera.add(listener);
  * Handles keyboard input for perspectiveCamera movement:
  * w a s d
  * f toggles flashlight on/off
+ * h shows/hides the list of controls
  * e rests at the campfire (when the rest prompt shows)
+ * space pauses/resumes the game
+ * esc exits the timelapse
  * (copied from Project 2)
  */
 function keyboardInput() {
@@ -117,6 +126,20 @@ function keyboardInput() {
   window.addEventListener("keydown", (event) => {
     // Typing in the rest menu shouldn't move the player or toggle the flashlight
     if (restMenu.isOpen) return;
+    // No keyboard controls during the timelapse, only looking around with the mouse.
+    // Esc still exits if the mouse wasn't captured (otherwise the unlock listener above handles it)
+    if (timelapse.isActive) {
+      if (event.key === "Escape") timelapse.stop();
+      return;
+    }
+    // Pause or resume the whole game
+    if (event.code === "Space") {
+      event.preventDefault(); // Don't also press a focused menu button
+      if (!event.repeat) togglePause();
+      return;
+    }
+    // No other keys while paused
+    if (pauseMenu.isOpen) return;
     if (event.key.toLocaleLowerCase() === "w") wPresssed = true;
     if (event.key.toLocaleLowerCase() === "a") aPresssed = true;
     if (event.key.toLocaleLowerCase() === "s") sPresssed = true;
@@ -124,6 +147,8 @@ function keyboardInput() {
     // Toggle flashlight on/off
     if (event.key.toLocaleLowerCase() === "f")
       flashlight.visible = !flashlight.visible;
+    // Show or hide the list of controls
+    if (event.key.toLowerCase() === "h" && !event.repeat) controlsHelp.toggle();
     // Interact with the targeted object
     if (event.key.toLowerCase() === "e" && !event.repeat && controls.isLocked) {
       if (seating.isSitting) {
@@ -151,6 +176,21 @@ function keyboardInput() {
     if (event.key.toLocaleLowerCase() === "s") sPresssed = false;
     if (event.key.toLocaleLowerCase() === "d") dPresssed = false;
   });
+}
+
+/**
+ * Open or close the pause menu. Opening it stops the player in place
+ * and hides the on screen prompts until the game resumes.
+ * (assisted by Claude Code)
+ */
+function togglePause() {
+  pauseMenu.toggle();
+  if (!pauseMenu.isOpen) return;
+  // Stop walking, since the keyup for a held key could happen while paused
+  wPresssed = aPresssed = sPresssed = dPresssed = false;
+  // The prompts are shown again by the next frame's update after resuming
+  interactions.prompt.style.display = "none";
+  restPrompt.element.classList.remove("shown");
 }
 
 // Reused every frame by updateMovement() instead of allocating new vectors
@@ -332,6 +372,14 @@ subscribe(({ date }) => {
   seasonalFoliage.update(date);
 });
 
+const temperature = new Temperature();
+const weather = new Weather(temperature);
+
+// Snow settles on the ground and trees in cold weather
+const snow = new Snow(weather);
+snow.addTo(terrain.mesh);
+snow.addTo(forest.trees, TREE_SNOW_FACING);
+
 // Add campfire
 const campfire = createCampfire(terrain);
 scene.add(campfire);
@@ -339,6 +387,13 @@ scene.add(campfire);
 // Add campsite seating
 const campsite = createCampsite(terrain, listener);
 scene.add(campsite);
+
+/*
+ * Snow settles on the camp too, but not on the campfire, whose heat would melt it.
+ * Added before the marshmallow sticks are laid on the table, so the stick the player holds stays clear.
+ * (assisted by Claude Code)
+ */
+snow.addTo(campsite, CAMP_SNOW_FACING);
 
 const seating = new SeatingSystem(camera, campsite, campfire);
 
@@ -352,13 +407,9 @@ const marshmallows = new MarshmallowSystem(
 // Initialize campsite interactions
 const interactions = new InteractionSystem(camera, [campsite, campfire]);
 
-const temperature = new Temperature();
-const weather = new Weather(temperature);
-
-// Snow settles on the ground and trees in cold weather
-const snow = new Snow(weather);
-snow.addTo(terrain.mesh);
-snow.addTo(forest.trees, TREE_SNOW_FACING);
+// Snowflakes and raindrops fall around the player during storms
+const precipitation = new Precipitation(terrain, weather);
+scene.add(precipitation.group);
 
 // Add the sun, placed in the sky by the in game clock
 const sun = new Sun();
@@ -381,11 +432,20 @@ const hud = createHud();
 const calendarDisplay = new CalendarDisplay(hud);
 const temperatureDisplay = new TemperatureDisplay(hud, temperature);
 
+// "Press H to view controls" hint in the top right corner; h opens the full list of controls
+const controlsHelp = new ControlsHelp();
+
 // "Press E to rest" when standing at the campfire and looking at it
 const restPrompt = new RestPrompt(campfire);
 
 // Black screen with a date slider and time picker to rest until (opened with e)
 const restMenu = new RestMenu(controls);
+
+// Camera spot over the campsite with time running fast; mouse looks, keyboard can't move (opened from the pause menu, Esc exits)
+const timelapse = new Timelapse(camera, terrain);
+
+// Space bar freezes the whole game and opens Resume, Restart, Timelapse, User Manual, and Credits
+const pauseMenu = new PauseMenu(controls, listener.context, () => timelapse.start());
 
 // Measures the time between frames so movement and the sun run at the same speed at any frame rate
 const clock = new THREE.Clock();
@@ -396,10 +456,16 @@ const clock = new THREE.Clock();
 function animate() {
   // Seconds since the last frame, clamped so a long pause doesn't teleport the camera
   const delta = Math.min(clock.getDelta(), MAX_DELTA_TIME);
+  // Nothing moves while paused; keep drawing the frozen frame so resizing the window still works
+  if (pauseMenu.isOpen) {
+    renderer.render(scene, camera);
+    return;
+  }
   // The clock and the player pause while the rest menu is open
   if (!restMenu.isOpen) {
     advanceTime(delta);
-    updateMovement(delta);
+    // The player stays put during the timelapse
+    if (!timelapse.isActive) updateMovement(delta);
   }
   updateCampfire(campfire, delta);
 
@@ -414,8 +480,10 @@ function animate() {
   sky.updateFog(scene.fog);
   calendarDisplay.update();
   temperatureDisplay.update();
-  if (!restMenu.isOpen) restPrompt.update(camera);
+  if (!restMenu.isOpen && !timelapse.isActive) restPrompt.update(camera);
   snow.update();
+  // After the player moves, so the storm stays centered on where they are this frame
+  precipitation.update(delta, camera.position);
 
   if (controls.isLocked) {
     if (seating.isSitting) {

@@ -3,8 +3,8 @@ Computer Graphics Final Project: ***Season and Lunar Simulation***
 
 ## Group Members:
 - Peter Hajj (PM, Sun/Moon Cycle Designer)
-- Jackson Higgins (Campsite + Model Designer)
-- Laura Salamanca (Weather System Designer)
+- Jackson Higgins (Weather System Designer)
+- Laura Salamanca (Campsite + Model Designer)
 
 ## Overview
 *Season and Lunar Simulation* is an interactive 3D environment centered on a campsite in a forest setting, built around the passage of time (the lunar cycle, the length of the day, and the changing seasons). The landscape is procedurally generated terrain built from Perlin noise, with a flattened clearing for the campsite. The surrounding forest is filled with randomly placed trees and plants grown from L-system grammars. At the center of the campsite, sits a campfire with animated, flickering flames that provides warmth and cozy vibes, surrounded by a campsite environment. Nearby, a clothesline holds three towels modeled with a `cloth simulation` that sway in the wind, collide with each other, and get pushed aside as the player walks through them. For controls and gameplay details, see the [User Manual](docs/userManual.md).
