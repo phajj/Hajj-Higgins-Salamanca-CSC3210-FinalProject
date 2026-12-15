@@ -3,8 +3,8 @@ Computer Graphics Final Project: ***Season and Lunar Simulation***
 
 ## Group Members:
 - Peter Hajj (PM, Sun/Moon Cycle Designer)
-- Jackson Higgins (Campsite + Model Designer)
-- Laura Salamanca (Weather System Designer)
+- Jackson Higgins (Weather System Designer)
+- Laura Salamanca (Campsite + Model Designer)
 
 ## Overview
 *Season and Lunar Simulation* is an interactive 3D environment centered on a campsite in a forest setting, built around the passage of time (the lunar cycle, the length of the day, and the changing seasons). The landscape is procedurally generated terrain populated with randomly placed trees, with a pond placed within a set distance of the campsite and modeled using a `shallow fluid simulation`. At the center of the campsite, a campfire provides warmth and cozy vibes, with smoke rising from it rendered through a `volumetric fluid simulation`. For controls and gameplay details, see the [User Manual](docs/userManual.md).

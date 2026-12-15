@@ -153,7 +153,6 @@
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.12);
-  transition: box-shadow 0.15s;
 }
 
 .rest-slider::-moz-range-thumb {
@@ -204,7 +203,6 @@
   font-weight: 600;
   border-radius: 8px;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, opacity 0.15s;
 }
 
 .rest-button.primary {
