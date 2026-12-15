@@ -1,10 +1,11 @@
-# User Manual: *Season and Lunar Simulation*
+# User Manual: _Season and Lunar Simulation_
 
-Welcome to *Season and Lunar Simulation*, an interactive 3D scene of a campsite in a forest where time keeps moving. Every real-world second is 10 in-game minutes, so you can watch the sun rise and set, the moon go through its phases, and the seasons change around you. The weather, foliage, and lighting all change with the time of year.
+Welcome to _Season and Lunar Simulation_, an interactive 3D scene of a campsite in a forest where time keeps moving. Every real-world second is 10 in-game minutes, so you can watch the sun rise and set, the moon go through its phases, and the seasons change around you. The weather, foliage, and lighting all change with the time of year.
 
 This manual explains how to move around the world, interact with objects in and around the campsite, and control time, including resting at the campfire to skip ahead to any date and time you choose. For setup instructions, see [Getting Started](#getting-started).
 
 ## Table of Contents
+
 - [Controls](#controls)
 - [Background](#background)
 - [Getting Started](#getting-started)
@@ -15,68 +16,89 @@ This manual explains how to move around the world, interact with objects in and 
 
 ## Controls
 
-| Input | Action |
-| --- | --- |
-| Click | Lock the mouse to the scene so you can look around |
-| Esc | Unlock the mouse, or close the rest menu |
-| Mouse | Look around |
-| W / A / S / D | Move forward / left / backward / right |
-| F | Turn the flashlight on or off |
-| T | Switch the temperature between °F and °C |
-| E | Interact with what you are looking at (see [Interacting with Objects](#interacting-with-objects)) |
-| R | Secondary action on what you are looking at or holding (see [Interacting with Objects](#interacting-with-objects)) |
+| Input         | Action                                                                                                             |
+| ------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Click         | Lock the mouse to the scene so you can look around                                                                 |
+| Esc           | Unlock the mouse, or close the rest menu                                                                           |
+| Mouse         | Look around                                                                                                        |
+| W / A / S / D | Move forward / left / backward / right                                                                             |
+| F             | Turn the flashlight on or off                                                                                      |
+| T             | Switch the temperature between °F and °C                                                                           |
+| E             | Interact with what you are looking at (see [Interacting with Objects](#interacting-with-objects))                  |
+| R             | Secondary action on what you are looking at or holding (see [Interacting with Objects](#interacting-with-objects)) |
 
 ### Looking Around
+
 Click anywhere in the scene to lock the mouse. The cursor disappears and is replaced by a small white dot in the center of the screen, and moving the mouse turns your view. Press **Esc** at any time to unlock the mouse and get your cursor back.
 
 <img src="media/scene.png" alt="alt text" width="700" align="left">
 <br clear="left">
 
 ### Moving
+
 Use **W**, **A**, **S**, and **D** to walk forward, left, backward, and right, relative to the direction you are looking. You can hold two keys at once to walk diagonally at the same speed. You walk over the hills of the terrain automatically, and you cannot walk through the campfire, benches, stumps, or tent. You can walk through the towels on the clothesline, which get pushed aside as you pass.
 
 ### Flashlight
+
 Press **F** to turn the flashlight on or off. It starts off and points where you are looking, so it is most useful at night, especially when the moon is new.
 
 <img src="media/flashlight/off.png" alt="Campsite at night with the flashlight off" width="600"> <img src="media/flashlight/on.png" alt="Campsite at night with the flashlight on" width="600">
 
 ### Switching Temperature Units
+
 The temperature is shown in the top left corner, below the date and time. Press **T** to switch it between Fahrenheit (°F) and Celsius (°C).
 
 <img src="media/tempature.png" alt="alt text" width="600" align="left">
 <br clear="left">
 
 ### Interacting with Objects
+
 Walk up to an object and look at it so the center dot is on it. A prompt such as **[E] Sit down** appears below the dot. Press **E** to do what it says, or **R** for a second action when the prompt lists one.
 
 #### Sitting on Benches and Stumps
+
 Press **E** on a bench or stump to sit down, and again to stand up. You can look around while sitting but not walk.
 
-<!-- Screenshot: the "[E] Sit down" prompt on a bench, and the view while sitting -->
+<img src="media/seating/seating1.png" alt="seating1" width="600" align="left">
+<br clear="left">
+
+<img src="media/seating/seating2.png" alt="seating2" width="600" align="left">
+<br clear="left">
 
 #### Lanterns
+
 Press **E** on a lantern to turn it on or off. The lanterns start on.
 
-<!-- Screenshot: a lantern on and off at night -->
+<img src="media/lanterns/lantern-on.png" alt="lantern-on" width="600" align="left">
+<br clear="left">
+
+<img src="media/lanterns/lantern-off.png" alt="lantern-off" width="600" align="left">
+<br clear="left">
 
 #### Radio
+
 Press **E** on the radio to turn it on or off. While it is on, press **R** to skip to the next song.
 
-<!-- Screenshot: the "[E] Turn off radio | [R] Next song" prompt -->
+<img src="media/radio.png" alt="radio" width="600" align="left">
+<br clear="left">
 
 #### Roasting Marshmallows
+
 1. Press **E** on a marshmallow stick on the table to pick it up. A box in the bottom right corner shows how cooked the marshmallow is.
 
-   <!-- Screenshot: the "[E] Pick up marshmallow stick" prompt -->
+  <img src="media/marshmallows/marshmallow-table.png" alt="marshmallow-table" width="600" align="left">
+<br clear="left">
 
 2. Hold the marshmallow over the campfire flames. The box says **Roasting...** while it cooks, and the marshmallow goes from raw to toasting, golden brown, overcooked, and finally burnt.
 
-   <!-- Screenshot: roasting over the fire with the status box showing -->
+  <img src="media/marshmallows/marshmallow-roasting.png" alt="marshmallow-roasting" width="600" align="left">
+<br clear="left">
 
 3. Press **R** at any time to swap it for a fresh marshmallow.
 4. Press **E** on the table to put the stick back.
 
 #### Campfire
+
 Resting at the campfire skips to any date and time you choose, forward or backward.
 
 1. Look at the campfire. **Press E to rest** appears on the screen.
@@ -91,6 +113,7 @@ Resting at the campfire skips to any date and time you choose, forward or backwa
 
    <img src="media/resting/3.png" alt="alt text" width="300" align="left">
    <br clear="left">
+
 4. Pick the **time** you want to wake up.
 5. Check the line below, which tells you how long you will rest (for example, "Rest for 2 days, 4 hours") or how far you will go back in time.
 6. Press **Rest** (or **Enter**) to go. A loading bar fills as time passes, then the screen fades back into the world at the time you chose. Press **Cancel** (or **Esc**) to close the menu without changing the time.
@@ -101,24 +124,29 @@ Resting at the campfire skips to any date and time you choose, forward or backwa
 The **Rest** button stays grayed out if the date isn't a real date (such as 02/30) or if the chosen time is the current in-game time.
 
 ## Background
-*Season and Lunar Simulation* is the final project for CSC 3210 Computer Graphics, made by Peter Hajj, Jackson Higgins, and Laura Salamanca. It runs in a web browser and is built with [three.js](https://threejs.org/), a free JavaScript graphics library.
+
+_Season and Lunar Simulation_ is the final project for CSC 3210 Computer Graphics, made by Peter Hajj, Jackson Higgins, and Laura Salamanca. It runs in a web browser and is built with [three.js](https://threejs.org/), a free JavaScript graphics library.
 
 ### Building Blocks
-This project was built off of a previous project of ours, [*Forest Walking Simulator*](https://github.com/phajj/Hajj-Higgins-Salamanca-CSC3210-Project5) (Project 5): a first-person walking simulator through a procedurally generated forest, where the Perlin noise terrain ([see below](#terrain-generation-and-perlin-noise)) and L-system trees and plants ([see below](#tree-generation-with-l-systems)) are different on every load. A sun and moon circle the world for a day/night cycle with real-time shadows, and you can dig into the terrain as you explore.
+
+This project was built off of a previous project of ours, [_Forest Walking Simulator_](https://github.com/phajj/Hajj-Higgins-Salamanca-CSC3210-Project5) (Project 5): a first-person walking simulator through a procedurally generated forest, where the Perlin noise terrain ([see below](#terrain-generation-and-perlin-noise)) and L-system trees and plants ([see below](#tree-generation-with-l-systems)) are different on every load. A sun and moon circle the world for a day/night cycle with real-time shadows, and you can dig into the terrain as you explore.
 
 For this project we kept the terrain, forest, sun and moon, and first-person controls, and removed terrain digging and terrain/tree highlighting.
 
 #### Terrain Generation and Perlin Noise
+
 The hills and valleys are made with [Perlin noise](https://en.wikipedia.org/wiki/Perlin_noise), a kind of "smooth randomness" that many games use to generate their worlds ([`src/terrain.js`](../src/terrain.js), [`src/noise.js`](../src/noise.js)). Plain random heights would make jagged spikes, but Perlin noise changes gradually from one spot to the next, so it makes rolling hills. Several layers of noise are stacked, from big hills down to small bumps, to make the ground look natural. The campsite is flattened so it sits on level ground, and the ground is colored with patches of grass and dirt.
 
 The same noise is also reused over time instead of across the map to make the [temperature](math.md#temperature) and [weather](math.md#weather).
 
 #### Tree Generation with L-Systems
+
 The trees and plants are grown with [L-systems](https://en.wikipedia.org/wiki/L-system) ([`src/generators/`](../src/generators/), [`src/forest.js`](../src/forest.js)). An L-system starts with a few letters and repeatedly replaces them using simple rules, like "replace each bud with a branch that splits into three new buds." After a few rounds, the letters are read as drawing instructions (go forward, turn, start a branch, add leaves) to build the plant in 3D.
 
 The forest has two kinds of leafy trees, pine trees, and small fern-like plants. Some follow fixed rules and some use random choices, so many trees are one of a kind. The leafy trees change color with the seasons and are bare in winter, while the pines stay green all year.
 
 ### What We Added
+
 On top of those building blocks, we added everything to do with the passage of time:
 
 - **Calendar and clock:** a fast in-game clock (1 real second is 10 in-game minutes) on a real calendar, starting at your computer's date and time ([Calendar math](math.md#calendar)).
@@ -147,7 +175,8 @@ The exact formulas, with sources, are in [Project Math](math.md).
 ### Entering and Leaving the Scene
 
 ## Exploring the World
-***TODO add scene screenshots***
+
+**_TODO add scene screenshots_**
 
 ### The On-Screen Display
 
@@ -200,10 +229,13 @@ The exact formulas, with sources, are in [Project Math](math.md).
 ## Technical Challenges
 
 ### Peter:
+
 -
 
 ### Jackson:
+
 -
 
 ### Laura:
+
 -
